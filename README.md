@@ -68,11 +68,25 @@ flutter pub get
 flutter run -d chrome      # or -d windows / an attached device
 ```
 
-Build a release web bundle:
+## Building for the web
+
+The Astronomy Picture of the Day needs a NASA API key, passed in at build time from an environment variable. Use the build script, which refuses to run without one:
 
 ```bash
-flutter build web --release
+# macOS / Linux / Git Bash
+NASA_API_KEY=your_key ./scripts/build_web.sh
 ```
+
+```powershell
+# Windows PowerShell
+$env:NASA_API_KEY = "your_key"; .\scripts\build_web.ps1
+```
+
+Then deploy with `firebase deploy --only hosting`.
+
+**Why it's passed this way:** the key reaches the app through `--dart-define`, so it never has to be committed to the repo. Plain `flutter build web` still works without it, but the app then falls back to NASA's shared `DEMO_KEY` (30 requests/hour per IP), so the picture stops loading once that limit is hit. A build like that logs a `NASA_API_KEY was not provided` warning in the browser console at startup.
+
+**About exposure:** this is a client-side app, so the key ends up in the final JavaScript bundle where anyone can read it. That's unavoidable without a backend proxy, and acceptable here: it's a free NASA key ([api.nasa.gov](https://api.nasa.gov)) with no billing and no access to anything sensitive. The worst case is someone using up its hourly quota, and if that happens the app retries with `DEMO_KEY`.
 
 ## Origin
 

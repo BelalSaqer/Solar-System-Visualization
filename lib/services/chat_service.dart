@@ -19,9 +19,8 @@ class ChatTurn {
   Map<String, String> toJson() => {'role': role, 'content': content};
 }
 
-/// Calls the solar-system-chat Cloudflare Worker, which holds the LLM API
-/// key server-side. Never call an LLM API directly from the client — the
-/// key would be extractable from the shipped app.
+/// Calls the solar-system-chat Cloudflare Worker, which runs the model via
+/// Workers AI (no API key involved) and rate-limits per IP server-side.
 class ChatService {
   static const _endpoint = 'https://solar-system-chat.belalsaqer.workers.dev';
 
