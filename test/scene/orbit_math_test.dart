@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solar_system_flutter/data/planets_data.dart';
-import 'package:solar_system_flutter/widgets/solar_system_view.dart';
+import 'package:solar_system_flutter/scene/camera.dart';
+import 'package:solar_system_flutter/scene/orbits.dart';
 
 void main() {
-  final mercury = planets.firstWhere((p) => p.name == 'Mercury');
   final earth = planets.firstWhere((p) => p.name == 'Earth');
   final neptune = planets.firstWhere((p) => p.name == 'Neptune');
 
@@ -23,12 +23,10 @@ void main() {
       expect(after - before, closeTo(earth.orbitSpeed * dt, 1e-9));
     });
 
-    test('different planets can have different base offsets at simTime 0', () {
-      final mercuryAngle = orbitAngleFor(mercury, 0);
-      final earthAngle = orbitAngleFor(earth, 0);
-      // Not a strict guarantee for all possible names, but true for our
-      // current data set and catches an accidental "always 0" regression.
-      expect(mercuryAngle == earthAngle, isFalse);
+    test('starts each planet at its fixed angle, the same on web and native', () {
+      // The old code used String.hashCode, which differs between the two.
+      expect(orbitAngleFor(earth, 0), closeTo(285 * math.pi / 180, 1e-9));
+      expect(planets.map((p) => p.startAngleDegrees).toSet(), hasLength(planets.length));
     });
   });
 

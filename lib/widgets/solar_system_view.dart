@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/planets_data.dart';
 import '../models/planet.dart';
+import '../scene/camera.dart';
+import '../scene/orbits.dart';
 
 class _SpaceMission {
   final String name;
@@ -64,54 +66,6 @@ List<_AsteroidSeed> _generateAsteroids(int count) {
     final textureIndex = rnd.nextInt(asteroidTextures.length);
     return _AsteroidSeed(angle, radius, size, textureIndex);
   });
-}
-
-const double kMaxWorldRadius = 94;
-const double kZoomTargetMin = 0.7;
-const double kZoomTargetMax = 4.5;
-
-double orbitAngleFor(Planet planet, double simTime) {
-  return (planet.name.hashCode % 360) * math.pi / 180 + simTime * planet.orbitSpeed;
-}
-
-Planet? findPlanetByName(String? name, List<Planet> allPlanets) {
-  if (name == null) return null;
-  for (final planet in allPlanets) {
-    if (planet.name == name) return planet;
-  }
-  return null;
-}
-
-/// Camera zoom to use when focusing [planetName], or 1.0 (full overview)
-/// when null or unknown. Closer planets get a tighter zoom so they read
-/// clearly; farther planets zoom just enough to include their orbit.
-double computeZoomTarget(String? planetName, List<Planet> allPlanets) {
-  final planet = findPlanetByName(planetName, allPlanets);
-  if (planet == null) return 1.0;
-  return (kMaxWorldRadius / (planet.distanceFromSun + 10)).clamp(kZoomTargetMin, kZoomTargetMax);
-}
-
-/// World-space point (already rotated by [viewRotation]) that the camera
-/// should center on to keep [planetName] in view, or [Offset.zero] (the
-/// Sun) when null or unknown.
-Offset computePanTarget(String? planetName, List<Planet> allPlanets, double simTime, double viewRotation) {
-  final planet = findPlanetByName(planetName, allPlanets);
-  if (planet == null) return Offset.zero;
-  final a = orbitAngleFor(planet, simTime) + viewRotation;
-  return Offset(math.cos(a) * planet.distanceFromSun, math.sin(a) * planet.distanceFromSun);
-}
-
-/// World-space point (already rotated by [viewRotation], same basis as
-/// [computePanTarget]) of [planet]'s moon at index [moonIndex].
-Offset moonWorldPosition(Planet planet, int moonIndex, double simTime, double viewRotation) {
-  final moon = planet.moons[moonIndex];
-  final moonAngle = simTime * (planet.orbitSpeed * 5 + 0.2) + (2 * math.pi * moonIndex / planet.moons.length);
-  final baseA = orbitAngleFor(planet, simTime) + viewRotation;
-  final ma = moonAngle + viewRotation;
-  return Offset(
-    math.cos(baseA) * planet.distanceFromSun + math.cos(ma) * moon.distance,
-    math.sin(baseA) * planet.distanceFromSun + math.sin(ma) * moon.distance,
-  );
 }
 
 class PlanetHitTarget {

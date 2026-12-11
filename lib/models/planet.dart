@@ -17,6 +17,10 @@ class Planet {
   final int averageTemp;
   final double rotationSpeed;
   final double orbitSpeed;
+
+  /// Where the planet starts on its orbit. Fixed, so every platform and every
+  /// visit shows the same sky. Not an astronomical position.
+  final double startAngleDegrees;
   final String texture;
   final String description;
   final List<String> funFacts;
@@ -33,6 +37,7 @@ class Planet {
     required this.averageTemp,
     required this.rotationSpeed,
     required this.orbitSpeed,
+    required this.startAngleDegrees,
     required this.texture,
     required this.description,
     required this.funFacts,
