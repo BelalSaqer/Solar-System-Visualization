@@ -1,30 +1,36 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
+import 'credits_dialog.dart';
+
+/// Pause and credits, above the solar system.
 class ControlsBar extends StatelessWidget {
-  final bool autoRotate;
-  final VoidCallback onToggleAutoRotate;
+  static const double height = 48;
 
-  const ControlsBar({
-    super.key,
-    required this.autoRotate,
-    required this.onToggleAutoRotate,
-  });
+  final bool orbiting;
+  final VoidCallback onToggleOrbiting;
+
+  const ControlsBar({super.key, required this.orbiting, required this.onToggleOrbiting});
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton.icon(
-      onPressed: onToggleAutoRotate,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.black.withValues(alpha: 0.5),
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        OutlinedButton.icon(
+          onPressed: onToggleOrbiting,
+          style: sceneButtonStyle,
+          icon: Icon(orbiting ? Icons.pause : Icons.play_arrow),
+          label: Text(orbiting ? 'Pause' : 'Play'),
         ),
-      ),
-      icon: Icon(autoRotate ? Icons.pause : Icons.play_arrow),
-      label: Text(autoRotate ? 'Pause Rotation' : 'Start Rotation'),
+        IconButton.outlined(
+          onPressed: () => showCredits(context),
+          tooltip: 'About and credits',
+          style: sceneButtonStyle,
+          icon: const Icon(Icons.info_outline),
+        ),
+      ],
     );
   }
 }

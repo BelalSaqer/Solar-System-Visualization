@@ -1,0 +1,85 @@
+import 'dart:async';
+
+import 'package:solar_system_flutter/models/apod_entry.dart';
+import 'package:solar_system_flutter/models/chat_turn.dart';
+import 'package:solar_system_flutter/services/apod_service.dart';
+import 'package:solar_system_flutter/services/chat_service.dart';
+import 'package:solar_system_flutter/services/preferences_store.dart';
+import 'package:solar_system_flutter/services/service_exception.dart';
+
+class FakePreferences implements PreferencesStore {
+  int? bestScore;
+  String? lastPlanet;
+
+  /// Set to make every call fail.
+  bool broken = false;
+
+  /// Set to hold back [loadLastPlanet] until it completes.
+  Completer<void>? lastPlanetGate;
+
+  FakePreferences({this.bestScore, this.lastPlanet});
+
+  void _check() {
+    if (broken) throw StateError('storage is blocked');
+  }
+
+  @override
+  Future<int?> loadBestScore() async {
+    _check();
+    return bestScore;
+  }
+
+  @override
+  Future<int> recordScore(int score) async {
+    _check();
+    if (score > (bestScore ?? -1)) bestScore = score;
+    return bestScore!;
+  }
+
+  @override
+  Future<String?> loadLastPlanet() async {
+    final stored = lastPlanet;
+    await lastPlanetGate?.future;
+    _check();
+    return stored;
+  }
+
+  @override
+  Future<void> saveLastPlanet(String planetName) async {
+    _check();
+    lastPlanet = planetName;
+  }
+}
+
+/// Answers each message with what [onSend] returns or throws.
+class FakeChatService implements ChatService {
+  FutureOr<String> Function(String message) onSend;
+
+  final List<({String message, List<ChatTurn> history, String? selectedPlanet})> requests = [];
+
+  FakeChatService([this.onSend = _echo]);
+
+  static String _echo(String message) => 'Answer to: $message';
+
+  @override
+  Future<String> send({required String message, required List<ChatTurn> history, String? selectedPlanet}) async {
+    requests.add((message: message, history: [...history], selectedPlanet: selectedPlanet));
+    return onSend(message);
+  }
+}
+
+/// Returns what [onFetch] returns or throws.
+class FakeApodService implements ApodService {
+  FutureOr<ApodEntry> Function() onFetch;
+  int fetches = 0;
+
+  FakeApodService(this.onFetch);
+
+  FakeApodService.failing([String message = 'NASA is down.']) : onFetch = (() => throw ServiceException(message));
+
+  @override
+  Future<ApodEntry> fetchLatest() async {
+    fetches++;
+    return onFetch();
+  }
+}

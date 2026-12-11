@@ -1,80 +1,60 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MaxLengthEnforcement;
+import 'package:material_ui/material_ui.dart';
 
-import '../services/chat_service.dart';
+import '../models/chat_turn.dart';
+import '../state/chat_controller.dart';
 import '../theme/app_theme.dart';
+import 'chat_messages.dart';
+import 'panel_parts.dart';
 
 class ChatPanel extends StatefulWidget {
-  final String? selectedPlanetName;
+  final ChatController controller;
+  final String selectedPlanetName;
 
-  const ChatPanel({super.key, this.selectedPlanetName});
+  const ChatPanel({super.key, required this.controller, required this.selectedPlanetName});
 
   @override
   State<ChatPanel> createState() => _ChatPanelState();
 }
 
-class _ChatMessage {
-  final String role;
-  final String content;
-
-  const _ChatMessage(this.role, this.content);
-}
-
 class _ChatPanelState extends State<ChatPanel> {
-  final List<_ChatMessage> _messages = [];
-  final TextEditingController _controller = TextEditingController();
-  final ScrollController _scrollController = ScrollController();
-  bool _sending = false;
-  String? _error;
+  final _input = TextEditingController();
+
+  ChatController get _chat => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _chat.addListener(_scrollToEnd);
+    if (_chat.turns.isNotEmpty) _scrollToEnd();
+  }
+
+  /// Opening the keyboard leaves less room: keep the last message in view.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.viewInsetsOf(context).bottom > 0 && _chat.turns.isNotEmpty) _scrollToEnd();
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
-    _scrollController.dispose();
+    _chat.removeListener(_scrollToEnd);
+    _input.dispose();
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty || _sending) return;
-
-    final historyBeforeThisMessage = _messages
-        .map((m) => ChatTurn(role: m.role, content: m.content))
-        .toList();
-
-    setState(() {
-      _messages.add(_ChatMessage('user', text));
-      _controller.clear();
-      _sending = true;
-      _error = null;
-    });
-    _scrollToBottom();
-
-    try {
-      final reply = await ChatService.sendMessage(
-        message: text,
-        history: historyBeforeThisMessage,
-        selectedPlanet: widget.selectedPlanetName,
-      );
-      if (!mounted) return;
-      setState(() {
-        _messages.add(_ChatMessage('assistant', reply));
-        _sending = false;
-      });
-      _scrollToBottom();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _sending = false;
-      });
-    }
+  /// A message that can't be sent now stays in the field.
+  void _send() {
+    if (_chat.send(_input.text, selectedPlanet: widget.selectedPlanetName)) _input.clear();
   }
 
-  void _scrollToBottom() {
+  void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollController.hasClients) return;
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
+      if (!mounted) return;
+      final scroll = PrimaryScrollController.maybeOf(context);
+      if (scroll == null || !scroll.hasClients) return;
+      scroll.animateTo(
+        scroll.position.maxScrollExtent,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
@@ -83,122 +63,106 @@ class _ChatPanelState extends State<ChatPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 24, 20, 8),
-          child: Row(
-            children: [
-              Icon(Icons.auto_awesome, color: AppColors.primary, size: 22),
-              SizedBox(width: 8),
-              Text(
-                'Ask the Astronomy Assistant',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primary),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: _messages.isEmpty
-              ? _buildEmptyState()
-              : ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  itemCount: _messages.length,
-                  itemBuilder: (context, index) => _buildBubble(_messages[index]),
-                ),
-        ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text(_error!, style: const TextStyle(color: Color(0xFFEF4444), fontSize: 13)),
-          ),
-        if (_sending)
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
-              ),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _controller,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    hintText: 'Ask about planets, moons, missions…',
-                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                    filled: true,
-                    fillColor: AppColors.surface,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                  onSubmitted: (_) => _send(),
-                  textInputAction: TextInputAction.send,
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                onPressed: _sending ? null : _send,
-                style: IconButton.styleFrom(backgroundColor: AppColors.primary),
-                icon: const Icon(Icons.send, size: 18),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.auto_awesome, color: Color(0xFF9CA3AF), size: 36),
-            const SizedBox(height: 12),
-            Text(
-              widget.selectedPlanetName != null
-                  ? 'Ask me anything about ${widget.selectedPlanetName}, or space in general.'
-                  : 'Ask me anything about the solar system, space missions, or astronomy.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ],
-        ),
+    return ListenableBuilder(
+      listenable: _chat,
+      builder: (context, _) => Column(
+        children: [
+          Expanded(child: _buildConversation()),
+          _buildInput(),
+        ],
       ),
     );
   }
 
-  Widget _buildBubble(_ChatMessage message) {
-    final isUser = message.role == 'user';
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: const BoxConstraints(maxWidth: 480),
-        decoration: BoxDecoration(
-          color: isUser ? AppColors.primary.withValues(alpha: 0.85) : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+  Widget _buildConversation() {
+    final turns = _chat.turns;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      children: [
+        const PanelTitle('Ask the Astronomy Assistant'),
+        const SizedBox(height: 8),
+        if (turns.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Ask me anything about ${widget.selectedPlanetName}, or space in general.',
+              style: const TextStyle(color: AppColors.bodyText, fontSize: 16),
+            ),
+          ),
+        const Text(
+          'Answers come from an AI model and can be wrong.',
+          style: TextStyle(color: AppColors.mutedText, fontSize: 14),
         ),
-        child: Text(
-          message.content,
-          style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4),
-        ),
+        const SizedBox(height: 16),
+        for (final (index, turn) in turns.indexed)
+          ChatBubble(turn, isNewReply: index == turns.length - 1 && turn.role == ChatRole.assistant),
+        if (_chat.sending) const TypingIndicator(),
+        if (_chat.error case final error?)
+          ChatFailure(
+            message: error,
+            onRetry: () => _chat.retry(selectedPlanet: widget.selectedPlanetName),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildInput() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _input,
+              // Grows with a long question, up to four lines.
+              minLines: 1,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: 'Ask about space',
+                hintStyle: const TextStyle(color: AppColors.mutedText),
+                filled: true,
+                fillColor: AppColors.raisedSurface,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+              ),
+              maxLength: maxChatMessageLength,
+              // Cutting off a long paste would lose text without a word.
+              maxLengthEnforcement: MaxLengthEnforcement.none,
+              buildCounter: _buildCounter,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _send(),
+              // The default takes the focus away, so nobody could type on.
+              onEditingComplete: () {},
+            ),
+          ),
+          const SizedBox(width: 4),
+          IconButton.filled(
+            onPressed: _chat.sending ? null : _send,
+            tooltip: 'Send',
+            style: IconButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: AppColors.text),
+            icon: const Icon(Icons.send, size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Shown only near the limit. Counts like [ChatController.send] does.
+  Widget? _buildCounter(
+    BuildContext context, {
+    required int currentLength,
+    required int? maxLength,
+    required bool isFocused,
+  }) {
+    final length = _input.text.trim().length;
+    if (length < maxChatMessageLength - 50) return null;
+    final tooLong = length > maxChatMessageLength;
+    return Semantics(
+      liveRegion: tooLong,
+      child: Text(
+        tooLong ? 'Too long: $length of $maxChatMessageLength characters' : '$length of $maxChatMessageLength',
+        style: TextStyle(color: tooLong ? AppColors.errorText : AppColors.mutedText, fontSize: 12),
       ),
     );
   }

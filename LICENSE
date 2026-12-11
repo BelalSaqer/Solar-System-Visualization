@@ -3,8 +3,8 @@ Copyright (c) 2026 Belal A. Saqer
 All Rights Reserved.
 
 This repository and its contents (source code, documentation, and
-associated files) are provided publicly for viewing and educational
-reference purposes only.
+associated files), except for the third-party material listed below, are
+provided publicly for viewing and educational reference purposes only.
 
 No part of this repository may be copied, modified, distributed,
 sublicensed, or used — in whole or in part, for commercial or
@@ -23,3 +23,11 @@ You may NOT:
   - Use this code for commercial purposes
 
 For permission requests, contact: Belal7saqer@outlook.com
+
+Third-party material
+
+The images in assets/textures/ are not covered by this licence and are not
+owned by the copyright holder above. They were made by Solar System Scope
+(https://www.solarsystemscope.com/textures/) and are available to everyone
+under the Creative Commons Attribution 4.0 International licence
+(https://creativecommons.org/licenses/by/4.0/).

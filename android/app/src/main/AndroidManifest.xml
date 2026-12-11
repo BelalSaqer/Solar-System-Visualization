@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Chat and the Astronomy Picture of the Day need the network. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="solar_system_flutter"
+        android:label="Solar System"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

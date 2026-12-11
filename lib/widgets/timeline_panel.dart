@@ -1,21 +1,19 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/timeline_data.dart';
 import '../models/historical_event.dart';
 import '../theme/app_theme.dart';
+import 'panel_parts.dart';
 
-Color _typeColor(HistoricalEventType type) {
-  switch (type) {
-    case HistoricalEventType.mission:
-      return const Color(0xFF22C55E);
-    case HistoricalEventType.discovery:
-      return const Color(0xFF3B82F6);
-    case HistoricalEventType.theory:
-      return const Color(0xFFA855F7);
-    case HistoricalEventType.observation:
-      return const Color(0xFFF97316);
-  }
-}
+/// Light enough to be read on a badge of the same colour: see [eventTypeBadgeColor].
+Color eventTypeColor(HistoricalEventType type) => switch (type) {
+  HistoricalEventType.mission => const Color(0xFF4ADE80),
+  HistoricalEventType.discovery => const Color(0xFF7CB5FF),
+  HistoricalEventType.theory => const Color(0xFFD0A2FF),
+  HistoricalEventType.observation => const Color(0xFFFDA04E),
+};
+
+Color eventTypeBadgeColor(HistoricalEventType type) => eventTypeColor(type).withValues(alpha: 0.2);
 
 String _typeLabel(HistoricalEventType type) {
   final name = type.name;
@@ -30,17 +28,12 @@ class TimelinePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       children: [
-        const Text(
-          'Astronomical Timeline',
-          style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        const SizedBox(height: 20),
-        ...historicalEvents.map((event) => _TimelineEntry(
-              event: event,
-              onTap: () => onEventSelect(event),
-            )),
+        const PanelTitle('Astronomical Timeline'),
+        const SizedBox(height: 12),
+        for (final (index, event) in historicalEvents.indexed)
+          _TimelineEntry(event: event, isLast: index == historicalEvents.length - 1, onTap: () => onEventSelect(event)),
       ],
     );
   }
@@ -48,86 +41,83 @@ class TimelinePanel extends StatelessWidget {
 
 class _TimelineEntry extends StatelessWidget {
   final HistoricalEvent event;
+  final bool isLast;
   final VoidCallback onTap;
 
-  const _TimelineEntry({required this.event, required this.onTap});
+  const _TimelineEntry({required this.event, required this.isLast, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final color = _typeColor(event.type);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Column(
-            children: [
-              Container(
-                width: 12,
-                height: 12,
-                margin: const EdgeInsets.only(top: 4),
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-              Expanded(
-                child: Container(
-                  width: 2,
-                  margin: const EdgeInsets.only(top: 4),
-                  color: AppColors.primary.withValues(alpha: 0.4),
-                ),
-              ),
-            ],
+    return Stack(
+      // The line runs on to the next entry's dot.
+      clipBehavior: Clip.none,
+      children: [
+        if (!isLast)
+          const Positioned(
+            key: Key('timeline-line'),
+            left: 5,
+            top: 28,
+            bottom: -8,
+            width: 2,
+            child: ColoredBox(color: Colors.white24),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        event.date,
-                        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13, fontWeight: FontWeight.w500),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        children: [
-                          Text(
-                            event.title,
-                            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: color.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              _typeLabel(event.type),
-                              style: TextStyle(color: color, fontSize: 11),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        event.description,
-                        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13, height: 1.4),
-                      ),
-                    ],
-                  ),
+        Positioned(
+          left: 0,
+          top: 12,
+          child: Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(color: eventTypeColor(event.type), shape: BoxShape.circle),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 22, bottom: 12),
+          child: MergeSemantics(
+            child: Semantics(
+              button: true,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(padding: const EdgeInsets.all(8), child: _buildText()),
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildText() {
+    const bodyStyle = TextStyle(color: AppColors.mutedText, fontSize: 14, height: 1.4);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        Text(event.date, style: bodyStyle.copyWith(fontWeight: FontWeight.w500)),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            Text(
+              event.title,
+              style: const TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: eventTypeBadgeColor(event.type), borderRadius: BorderRadius.circular(4)),
+              child: Text(
+                _typeLabel(event.type),
+                style: TextStyle(color: eventTypeColor(event.type), fontSize: 12, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+        Text(event.description, style: bodyStyle),
+      ],
     );
   }
 }

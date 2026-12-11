@@ -22,7 +22,7 @@ const List<QuizQuestion> quizQuestions = [
     correctAnswer: 'Saturn',
   ),
   QuizQuestion(
-    question: 'Which planet is known for its beautiful rings?',
+    question: 'Which planet has the biggest and brightest rings?',
     options: ['Jupiter', 'Saturn', 'Uranus', 'Neptune'],
     correctAnswer: 'Saturn',
   ),
@@ -32,12 +32,12 @@ const List<QuizQuestion> quizQuestions = [
     correctAnswer: 'Venus',
   ),
   QuizQuestion(
-    question: 'Which planet is known as the Ice Giant?',
-    options: ['Neptune', 'Uranus', 'Pluto', 'Saturn'],
+    question: 'Which planet spins on its side?',
+    options: ['Neptune', 'Uranus', 'Mars', 'Saturn'],
     correctAnswer: 'Uranus',
   ),
   QuizQuestion(
-    question: 'Which planet rotates clockwise?',
+    question: "Which of these planets spins clockwise, seen from above the Sun's north pole?",
     options: ['Mars', 'Venus', 'Mercury', 'Jupiter'],
     correctAnswer: 'Venus',
   ),
@@ -47,8 +47,7 @@ const List<QuizQuestion> quizQuestions = [
     correctAnswer: 'Jupiter',
   ),
   QuizQuestion(
-    question:
-        "Which planet is known as Earth's twin due to its similar size?",
+    question: "Which planet is called Earth's twin because of its similar size?",
     options: ['Mars', 'Venus', 'Mercury', 'Uranus'],
     correctAnswer: 'Venus',
   ),

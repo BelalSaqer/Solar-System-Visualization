@@ -1,29 +1,47 @@
-# solar-system-chat (Cloudflare Worker)
+# solar-system-chat
 
-Backend for the in-app "Ask AI" astronomy assistant. Runs entirely on
-Cloudflare's free tier — no credit card, no third-party API key, no
-ongoing cost:
+The Cloudflare Worker behind the app's "Ask AI" panel. It checks the request, counts it
+against two limits, asks a Workers AI model and returns the answer. It needs no API key and
+no secret, and everything it uses is on the Workers Free plan.
 
-- **Workers AI** runs the chat model (`@cf/meta/llama-3.2-3b-instruct`)
-  directly on Cloudflare's infrastructure via the `AI` binding. No API key
-  to manage — it's just part of the same Cloudflare account. Free
-  allocation: 10,000 Neurons/day, resets daily.
-- **Workers KV** (`RATE_LIMIT_KV`) rate-limits by IP (20 messages/hour) so
-  one visitor can't exhaust the shared daily allocation for everyone else.
+| File | Job |
+|---|---|
+| `src/index.ts` | Request flow, status codes, error messages |
+| `src/validation.ts` | Body size, message, history, allowed planet names |
+| `src/rate_limiter.ts` | Durable Object that counts messages |
+| `src/assistant.ts` | System prompt, model call, fallback model, reading the reply |
+| `src/cors.ts` | Which websites may call the Worker |
 
-(An earlier version of this proxied to the Claude API instead — dropped
-because Anthropic, like every other frontier LLM provider, requires a
-funded account with no free tier. Workers AI avoids that entirely for a
-still-solid open-source model.)
+## Request and reply
 
-## One-time setup
+```http
+POST /
+{ "message": "Why is Mars red?", "history": [{ "role": "user", "content": "..." }], "selectedPlanet": "Mars" }
+
+200 { "reply": "..." }
+4xx / 5xx { "error": "text that can be shown to the user" }
+```
+
+Only `message` is required, up to 500 characters. From `history`, the last 10 turns are used
+and each is cut to 500 characters. A `selectedPlanet` the app does not know is ignored.
+
+| Status | When |
+|---|---|
+| 400, 413 | Invalid or oversized body |
+| 403 | Called from another website |
+| 429 | 20 messages an hour or 40 a day from one visitor, or 300 a day from everyone, or the free Workers AI allowance is used up |
+| 502 | No model answered, or the answer had no text |
+| 503 | The rate limiter failed. The message is refused, not let through uncounted |
+
+## Work on it
+
+Needs Node 22 or newer.
 
 ```bash
-cd worker
-npm install
-npx wrangler login                       # opens a browser to authorize — free account, no card
-npx wrangler kv namespace create RATE_LIMIT_KV
-# paste the printed "id" into wrangler.toml's kv_namespaces[0].id
+npm ci
+npm test            # no account needed, the model is faked
+npm run typecheck   # also regenerates worker-configuration.d.ts from wrangler.toml
+npm run dev         # needs `npx wrangler login`; real model calls use the free allowance
 ```
 
 ## Deploy
@@ -32,22 +50,38 @@ npx wrangler kv namespace create RATE_LIMIT_KV
 npx wrangler deploy
 ```
 
-First deploy prompts to register a `workers.dev` subdomain (say yes, pick
-a name — it's account-wide, used for any future Workers too). Prints the
-live URL (`https://solar-system-chat.<your-subdomain>.workers.dev`) — put
-that in `lib/services/chat_service.dart`'s `_endpoint` constant.
+A new account needs `npx wrangler login` first. Wrangler then prints the Worker's address,
+which the app reads from its chat service.
 
-## Local dev
+## Change the model
 
-```bash
-npx wrangler dev
-```
+Cloudflare retires models from time to time. Both models are named in `wrangler.toml`:
 
-## Swapping the model
+| Setting | Model | Used |
+|---|---|---|
+| `CHAT_MODEL` | `@cf/google/gemma-4-26b-a4b-it` | Always first |
+| `CHAT_FALLBACK_MODEL` | `@cf/zai-org/glm-4.7-flash` | Once per message, if the first is retired, unknown, not allowed, out of capacity or sends an empty answer |
 
-Change the `MODEL` constant in `src/index.ts` to any text-generation model
-from the [Workers AI catalog](https://developers.cloudflare.com/workers-ai/models/).
-Larger models answer better but cost more Neurons per request — check the
-[pricing page](https://developers.cloudflare.com/workers-ai/platform/pricing/)
-before switching if you want to stay comfortably inside the free daily
-allocation.
+To replace one, change it there and deploy. The Worker reads both reply formats that Workers
+AI models use. When the fallback answers, the Worker logs `fallback_model_answered` and the
+`X-Chat-Model` header of the reply starts with `fallback`. The weekly live check reports that.
+
+The daily limit of 300 assumes about 30 Neurons for the longest possible message, with either
+model, which stays inside the free 10,000. That holds for English: 500 characters are about 125
+tokens. Text in scripts like Chinese can take one token per character and cost about twice as
+much. If the allowance runs out, Workers AI refuses further calls until 00:00 UTC (error 3036)
+and the app says so. Nobody is billed.
+
+A visitor is an IP address. IPv6 addresses are counted by their first 64 bits for the hour and
+48 bits for the day, because one customer often gets a whole block. Several people behind one
+address share its limits. Someone with many addresses can still use up the day for everyone:
+the limits protect the free allowance, not the service. If that becomes a problem, Cloudflare
+Turnstile is the next step.
+
+## Logs
+
+Only the Worker's own messages are kept: errors, and `fallback_model_answered`. They contain no
+addresses and no message text, and Workers Logs keeps them for 3 days on the Free plan.
+Invocation logs, which would keep every request's headers, are off in `wrangler.toml`. Check the
+[prices](https://developers.cloudflare.com/workers-ai/platform/pricing/) when switching, and
+adjust `DAILY_LIMIT` in `src/rate_limiter.ts` if a model costs more.

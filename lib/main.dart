@@ -1,16 +1,40 @@
-import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 
 import 'screens/home_screen.dart';
 import 'services/apod_service.dart';
+import 'services/chat_service.dart';
+import 'services/preferences_store.dart';
+import 'services/saved_apod_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/credits_dialog.dart';
 
 void main() {
-  ApodService.warnIfUsingDemoKey();
-  runApp(const SolarSystemApp());
+  registerTextureLicence();
+  final client = http.Client();
+  runApp(
+    SolarSystemApp(
+      apodService: NasaApodService(client),
+      savedApodService: const SavedApodService(),
+      chatService: WorkerChatService(client),
+      preferences: DevicePreferencesStore(),
+    ),
+  );
 }
 
 class SolarSystemApp extends StatelessWidget {
-  const SolarSystemApp({super.key});
+  final ApodService apodService;
+  final ApodService savedApodService;
+  final ChatService chatService;
+  final PreferencesStore preferences;
+
+  const SolarSystemApp({
+    super.key,
+    required this.apodService,
+    required this.savedApodService,
+    required this.chatService,
+    required this.preferences,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +42,12 @@ class SolarSystemApp extends StatelessWidget {
       title: 'Solar System Visualization',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      home: const HomeScreen(),
+      home: HomeScreen(
+        apodService: apodService,
+        savedApodService: savedApodService,
+        chatService: chatService,
+        preferences: preferences,
+      ),
     );
   }
 }

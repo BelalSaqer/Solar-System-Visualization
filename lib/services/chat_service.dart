@@ -2,67 +2,67 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-class ChatServiceException implements Exception {
-  final String message;
-  ChatServiceException(this.message);
+import '../models/chat_turn.dart';
+import 'service_exception.dart';
+
+abstract interface class ChatService {
+  /// Returns the assistant's reply, or throws a [ServiceException].
+  Future<String> send({required String message, required List<ChatTurn> history, String? selectedPlanet});
+}
+
+/// Talks to the Cloudflare Worker in `worker/`, which runs the model and limits
+/// how many messages each visitor can send.
+class WorkerChatService implements ChatService {
+  static const _defaultEndpoint = String.fromEnvironment(
+    'CHAT_ENDPOINT',
+    defaultValue: 'https://solar-system-chat.belalsaqer.workers.dev',
+  );
+
+  /// Long enough for the Worker to try its main model and then the fallback.
+  static const _timeout = Duration(seconds: 45);
+
+  final http.Client _client;
+  final Uri _endpoint;
+
+  WorkerChatService(this._client, {Uri? endpoint}) : _endpoint = endpoint ?? Uri.parse(_defaultEndpoint);
 
   @override
-  String toString() => message;
-}
-
-class ChatTurn {
-  final String role; // 'user' or 'assistant'
-  final String content;
-
-  const ChatTurn({required this.role, required this.content});
-
-  Map<String, String> toJson() => {'role': role, 'content': content};
-}
-
-/// Calls the solar-system-chat Cloudflare Worker, which runs the model via
-/// Workers AI (no API key involved) and rate-limits per IP server-side.
-class ChatService {
-  static const _endpoint = 'https://solar-system-chat.belalsaqer.workers.dev';
-
-  static Future<String> sendMessage({
-    required String message,
-    required List<ChatTurn> history,
-    String? selectedPlanet,
-  }) async {
+  Future<String> send({required String message, required List<ChatTurn> history, String? selectedPlanet}) async {
     final http.Response response;
     try {
-      response = await http
+      response = await _client
           .post(
-            Uri.parse(_endpoint),
+            _endpoint,
             headers: const {'Content-Type': 'application/json'},
             body: jsonEncode({
               'message': message,
-              'history': history.map((t) => t.toJson()).toList(),
+              'history': [
+                for (final turn in history) {'role': turn.role.name, 'content': turn.content},
+              ],
               'selectedPlanet': ?selectedPlanet,
             }),
           )
-          .timeout(const Duration(seconds: 30));
-    } catch (_) {
-      throw ChatServiceException('Could not reach the assistant. Check your connection and try again.');
+          .timeout(_timeout);
+    } on Exception {
+      throw const ServiceException('Could not reach the assistant. Check your connection and try again.');
     }
 
-    Map<String, dynamic> data;
-    try {
-      data = jsonDecode(response.body) as Map<String, dynamic>;
-    } catch (_) {
-      data = const {};
-    }
-
+    final body = _decode(response.body);
     if (response.statusCode != 200) {
-      throw ChatServiceException(
-        data['error'] as String? ?? 'Something went wrong (HTTP ${response.statusCode}).',
-      );
+      throw ServiceException(switch (body['error']) {
+        final String error => error,
+        _ => 'The assistant is unavailable right now (HTTP ${response.statusCode}). Please try again later.',
+      });
     }
+    if (body['reply'] case final String reply when reply.trim().isNotEmpty) return reply;
+    throw const ServiceException("The assistant didn't send back a reply. Please try again.");
+  }
 
-    final reply = data['reply'] as String?;
-    if (reply == null || reply.trim().isEmpty) {
-      throw ChatServiceException("The assistant didn't send back a reply. Please try again.");
+  static Map<String, Object?> _decode(String body) {
+    try {
+      return jsonDecode(body) as Map<String, Object?>;
+    } on Object {
+      return const {};
     }
-    return reply;
   }
 }
