@@ -17,15 +17,25 @@ class BeltLayer {
   late final Float32List _transforms = Float32List(_asteroids.length * 4);
   late final Float32List _sprites = _createSpriteRects();
 
+  final Future<Image> Function(List<Image> maps) _createAtlas;
+
+  BeltLayer({this._createAtlas = createAsteroidAtlas});
+
   Image? _atlas;
   bool _atlasRequested = false;
   bool _disposed = false;
 
   /// Prepares the sprites from [maps] and calls [onReady]. Only the first call counts.
+  /// If the sprites can't be made, the belt stays drawn as plain dots.
   Future<void> useMaps(List<Image> maps, VoidCallback onReady) async {
     if (_atlasRequested) return;
     _atlasRequested = true;
-    final atlas = await createAsteroidAtlas(maps);
+    final Image atlas;
+    try {
+      atlas = await _createAtlas(maps);
+    } on Object {
+      return;
+    }
     if (_disposed) {
       atlas.dispose();
       return;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -31,7 +32,7 @@ class SceneLayers {
     textures.addListener(() {
       onChanged();
       final maps = [for (final path in asteroidTextures) textures[path]].nonNulls.toList();
-      if (maps.length == asteroidTextures.length) belt.useMaps(maps, onChanged);
+      if (maps.length == asteroidTextures.length) unawaited(belt.useMaps(maps, onChanged));
     });
     // As wide as the biggest globe needs: only half of a map is visible at once.
     for (final planet in planets) {
