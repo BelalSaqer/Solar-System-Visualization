@@ -9,10 +9,7 @@ import 'panel_parts.dart';
 class ApodPanel extends StatefulWidget {
   final ApodController controller;
 
-  /// Scrolls the panel. Passed in by a sheet that is dragged by its content.
-  final ScrollController? scrollController;
-
-  const ApodPanel({super.key, required this.controller, this.scrollController});
+  const ApodPanel({super.key, required this.controller});
 
   @override
   State<ApodPanel> createState() => _ApodPanelState();
@@ -33,14 +30,12 @@ class _ApodPanelState extends State<ApodPanel> {
         ApodLoading() => const Center(child: CircularProgressIndicator(semanticsLabel: "Loading today's picture")),
         ApodFailed(:final message) => Center(
           child: SingleChildScrollView(
-            controller: widget.scrollController,
             child: RetryMessage(icon: Icons.satellite_alt_outlined, message: message, onRetry: widget.controller.retry),
           ),
         ),
-        ApodLoaded(:final entry) => _ApodContent(entry: entry, scrollController: widget.scrollController),
+        ApodLoaded(:final entry) => _ApodContent(entry: entry),
         ApodSaved(:final entry, :final retrying) => _ApodContent(
           entry: entry,
-          scrollController: widget.scrollController,
           notice: _SavedNotice(retrying: retrying, onRetry: widget.controller.retry),
         ),
       },
@@ -50,10 +45,9 @@ class _ApodPanelState extends State<ApodPanel> {
 
 class _ApodContent extends StatelessWidget {
   final ApodEntry entry;
-  final ScrollController? scrollController;
   final Widget? notice;
 
-  const _ApodContent({required this.entry, required this.scrollController, this.notice});
+  const _ApodContent({required this.entry, this.notice});
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +55,6 @@ class _ApodContent extends StatelessWidget {
     final copyright = entry.copyright;
     const small = TextStyle(color: AppColors.mutedText, fontSize: 13);
     return ListView(
-      controller: scrollController,
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
       children: [
         const PanelTitle('Astronomy Picture of the Day'),

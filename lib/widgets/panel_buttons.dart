@@ -3,30 +3,36 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import 'info_sheet.dart';
 
-/// The buttons at the bottom that open the panels.
+/// The buttons at the bottom that open the panels. They fit on one row on a
+/// phone, and wrap when the text is enlarged.
 class PanelButtons extends StatelessWidget {
+  final List<InfoPanel> panels;
   final ValueChanged<InfoPanel> onOpen;
 
-  const PanelButtons({super.key, required this.onOpen});
+  const PanelButtons({super.key, required this.panels, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 6,
+      runSpacing: 6,
       alignment: WrapAlignment.center,
       children: [
-        for (final panel in InfoPanel.values)
+        for (final panel in panels)
           OutlinedButton(
             onPressed: () => onOpen(panel),
-            style: OutlinedButton.styleFrom(
-              backgroundColor: Colors.black.withValues(alpha: 0.5),
-              foregroundColor: AppColors.text,
-              minimumSize: const Size(0, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+            style: sceneButtonStyle.copyWith(
+              minimumSize: const WidgetStatePropertyAll(Size(56, 48)),
+              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8, vertical: 6)),
             ),
-            child: Text(panel.label),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 2,
+              children: [
+                Icon(panel.icon, size: 20, color: AppColors.accent),
+                Text(panel.label, style: const TextStyle(fontSize: 12, height: 1.2)),
+              ],
+            ),
           ),
       ],
     );

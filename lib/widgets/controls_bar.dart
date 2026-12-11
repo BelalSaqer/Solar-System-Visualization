@@ -5,6 +5,8 @@ import 'credits_dialog.dart';
 
 /// Pause and credits, above the solar system.
 class ControlsBar extends StatelessWidget {
+  static const double height = 48;
+
   final bool orbiting;
   final VoidCallback onToggleOrbiting;
 
@@ -12,33 +14,20 @@ class ControlsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = Colors.black.withValues(alpha: 0.5);
-    final side = BorderSide(color: Colors.white.withValues(alpha: 0.15));
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
       children: [
-        ElevatedButton.icon(
+        OutlinedButton.icon(
           onPressed: onToggleOrbiting,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: background,
-            foregroundColor: AppColors.text,
-            minimumSize: const Size(0, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: side),
-          ),
+          style: sceneButtonStyle,
           icon: Icon(orbiting ? Icons.pause : Icons.play_arrow),
           label: Text(orbiting ? 'Pause' : 'Play'),
         ),
-        IconButton(
+        IconButton.outlined(
           onPressed: () => showCredits(context),
           tooltip: 'About and credits',
-          style: IconButton.styleFrom(
-            backgroundColor: background,
-            foregroundColor: AppColors.text,
-            fixedSize: const Size.square(48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: side),
-          ),
+          style: sceneButtonStyle,
           icon: const Icon(Icons.info_outline),
         ),
       ],

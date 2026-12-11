@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -13,15 +14,13 @@ import '../state/chat_controller.dart';
 import '../state/home_controller.dart';
 import '../state/quiz_controller.dart';
 import '../theme/app_theme.dart';
+import '../theme/layout.dart';
 import '../utils/external_link.dart';
 import '../widgets/controls_bar.dart';
 import '../widgets/info_sheet.dart';
 import '../widgets/panel_buttons.dart';
 import '../widgets/solar_system_view.dart';
 import '../widgets/timeline_sidebar.dart';
-
-/// Above this width the timeline has its own place beside the solar system.
-const double wideLayoutWidth = 900;
 
 class HomeScreen extends StatefulWidget {
   final ApodService apodService;
@@ -65,16 +64,20 @@ class _HomeScreenState extends State<HomeScreen> {
   void _selectEvent(HistoricalEvent event) {
     _home.selectEvent(event);
     final planet = event.relatedPlanet;
+    final screen = MediaQuery.sizeOf(context);
+    final sceneWidth = screen.width - (hasSidebar(screen) ? TimelineSidebar.width : 0);
+    // People who use a screen reader need more time, so they close it themselves.
+    final persist = MediaQuery.accessibleNavigationOf(context);
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
           content: Text('${event.title} (${event.date})${planet == null ? '' : ': flying to $planet'}'),
-          action: SnackBarAction(
-            label: 'Learn More',
-            textColor: AppColors.accent,
-            onPressed: () => openExternalUrl(context, event.wikipediaUrl),
-          ),
+          width: min(560, sceneWidth - 16),
+          // A snackbar with an action stays forever unless told otherwise.
+          persist: persist,
+          showCloseIcon: persist,
+          action: SnackBarAction(label: 'Learn More', onPressed: () => openExternalUrl(context, event.wikipediaUrl)),
         ),
       );
   }
@@ -95,48 +98,90 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.sizeOf(context).width > wideLayoutWidth;
-    return Scaffold(
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: _home,
-          builder: (context, _) {
-            final scene = _buildScene();
-            if (!isWide) return scene;
-            return Row(
-              children: [
-                Expanded(child: scene),
-                TimelineSidebar(selectedEvent: _home.selectedEvent, onEventSelect: _selectEvent),
-              ],
-            );
-          },
+    final showSidebar = hasSidebar(MediaQuery.sizeOf(context));
+    return Material(
+      color: AppColors.background,
+      child: ListenableBuilder(
+        listenable: _home,
+        builder: (context, _) => Row(
+          children: [
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeRight: showSidebar,
+                child: _buildScene(withTimelineButton: !showSidebar),
+              ),
+            ),
+            if (showSidebar)
+              SafeArea(
+                left: false,
+                child: TimelineSidebar(selectedEvent: _home.selectedEvent, onEventSelect: _selectEvent),
+              ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildScene() {
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: SolarSystemView(
-            planets: planets,
-            selectedPlanet: _home.selectedPlanet,
-            onSelectPlanet: _home.selectPlanet,
-            orbiting: _home.orbiting,
-            cameraRequest: _home.cameraRequest,
+  Widget _buildScene({required bool withTimelineButton}) {
+    final isShort = isShortScreen(MediaQuery.sizeOf(context));
+    final gap = isShort ? 8.0 : 16.0;
+    return Scaffold(
+      // The sheets make room for the keyboard themselves.
+      resizeToAvoidBottomInset: false,
+      // The scene runs on behind the buttons, and snackbars appear above them.
+      extendBody: true,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(8, 0, 8, gap),
+          child: PanelButtons(
+            panels: [
+              for (final panel in InfoPanel.values)
+                if (panel != InfoPanel.timeline || withTimelineButton) panel,
+            ],
+            onOpen: _openPanel,
           ),
         ),
-        Positioned(
-          top: 16,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: ControlsBar(orbiting: _home.orbiting, onToggleOrbiting: _home.toggleOrbiting),
-          ),
-        ),
-        Positioned(left: 8, right: 8, bottom: 16, child: PanelButtons(onOpen: _openPanel)),
-      ],
+      ),
+      body: Builder(
+        builder: (context) {
+          // With extendBody, the bottom padding is the height of the buttons.
+          final padding = MediaQuery.paddingOf(context);
+          return Stack(
+            children: [
+              Positioned.fill(
+                // The padding tells the scene which edges are covered. On a short
+                // screen the controls only take a corner.
+                child: MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    padding: isShort ? padding : padding.copyWith(top: padding.top + gap + ControlsBar.height),
+                  ),
+                  child: SolarSystemView(
+                    planets: planets,
+                    selectedPlanet: _home.selectedPlanet,
+                    onSelectPlanet: _home.selectPlanet,
+                    orbiting: _home.orbiting,
+                    cameraRequest: _home.cameraRequest,
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: EdgeInsets.all(gap),
+                    child: Align(
+                      alignment: isShort ? Alignment.topLeft : Alignment.topCenter,
+                      child: ControlsBar(orbiting: _home.orbiting, onToggleOrbiting: _home.toggleOrbiting),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

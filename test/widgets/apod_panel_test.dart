@@ -45,7 +45,6 @@ void main() {
     bool picturesNeverArrive = false,
     Size size = const Size(390, 844),
     double textScale = 1,
-    ScrollController? scrollController,
   }) async {
     tester.view
       ..physicalSize = size
@@ -69,9 +68,7 @@ void main() {
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
-          home: Scaffold(
-            body: ApodPanel(controller: controller, scrollController: scrollController),
-          ),
+          home: Scaffold(body: ApodPanel(controller: controller)),
         ),
       );
       await _settle(tester);
@@ -227,16 +224,6 @@ void main() {
       expect(find.text(message), findsNothing);
     });
   }
-
-  testWidgets('scrolls with the controller it is given', (tester) async {
-    service = FakeApodService(_entry);
-    final scroll = ScrollController();
-    addTearDown(scroll.dispose);
-    await showPanel(tester, scrollController: scroll);
-    scroll.jumpTo(scroll.position.maxScrollExtent);
-    await tester.pump();
-    expect(find.text("View on NASA's site"), findsOneWidget);
-  });
 
   // An overflow fails the test by itself.
   for (final size in const [Size(390, 844), Size(844, 390)]) {
