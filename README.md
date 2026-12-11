@@ -94,5 +94,5 @@ This project began as a React Three Fiber (WebGL) web app and was rebuilt from s
 
 ## Credits
 
-- Planet, Sun, and asteroid textures are sourced from the original project's asset set.
+- **Textures:** [Solar System Scope](https://www.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The asteroid and Pluto surfaces are fictional maps from the same set. Details in [assets/textures/README.md](assets/textures/README.md).
 - Astronomy Picture of the Day content and imagery is provided by [NASA's APOD API](https://apod.nasa.gov/apod/astropix.html); image credit (where provided) is shown alongside each entry.
