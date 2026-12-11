@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.solarsystem" "\0"
-            VALUE "FileDescription", "solar_system_flutter" "\0"
+            VALUE "CompanyName", "Belal Saqer" "\0"
+            VALUE "FileDescription", "Solar System Visualization" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "solar_system_flutter" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.solarsystem. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Belal Saqer. All rights reserved." "\0"
             VALUE "OriginalFilename", "solar_system_flutter.exe" "\0"
-            VALUE "ProductName", "solar_system_flutter" "\0"
+            VALUE "ProductName", "Solar System Visualization" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
