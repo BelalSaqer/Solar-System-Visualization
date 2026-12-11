@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:material_ui/material_ui.dart';
 
 import '../data/planets_data.dart';
 import '../models/planet.dart';
@@ -218,20 +218,22 @@ class _SolarSystemViewState extends State<SolarSystemView> with SingleTickerProv
       }
     });
 
-    Future.wait(
-      paths.map((path) async {
-        final data = await rootBundle.load(path);
-        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-        final frame = await codec.getNextFrame();
-        _images[path] = frame.image;
-      }),
-    ).then(
-      (_) {
-        if (!completer.isCompleted) completer.complete();
-      },
-      onError: (Object error) {
-        if (!completer.isCompleted) completer.completeError(error);
-      },
+    unawaited(
+      Future.wait(
+        paths.map((path) async {
+          final data = await rootBundle.load(path);
+          final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+          final frame = await codec.getNextFrame();
+          _images[path] = frame.image;
+        }),
+      ).then(
+        (_) {
+          if (!completer.isCompleted) completer.complete();
+        },
+        onError: (Object error) {
+          if (!completer.isCompleted) completer.completeError(error);
+        },
+      ),
     );
 
     try {

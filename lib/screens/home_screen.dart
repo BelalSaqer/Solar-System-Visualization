@@ -4,15 +4,15 @@ import '../data/planets_data.dart';
 import '../models/historical_event.dart';
 import '../models/planet.dart';
 import '../theme/app_theme.dart';
+import '../utils/app_prefs.dart';
+import '../utils/external_link.dart';
+import '../widgets/apod_panel.dart';
+import '../widgets/chat_panel.dart';
 import '../widgets/controls_bar.dart';
 import '../widgets/planet_info_panel.dart';
 import '../widgets/quiz_panel.dart';
 import '../widgets/solar_system_view.dart';
 import '../widgets/timeline_panel.dart';
-import '../widgets/apod_panel.dart';
-import '../widgets/chat_panel.dart';
-import '../utils/external_link.dart';
-import '../utils/app_prefs.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -75,7 +75,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ? '${event.title} (${event.date}) — focusing ${event.relatedPlanet}'
               : '${event.title} (${event.date})',
         ),
-        duration: const Duration(seconds: 4),
         action: SnackBarAction(
           label: 'Learn More',
           textColor: AppColors.primary,
@@ -87,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openInfoSheet(int initialTab) {
     final isNarrow = MediaQuery.of(context).size.width <= 900;
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,

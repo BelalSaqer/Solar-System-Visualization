@@ -195,7 +195,7 @@ class _QuizPanelState extends State<QuizPanel> {
             final isSelected = answered == option;
             final isCorrect = option == q.correctAnswer;
             Color? bg;
-            Color fg = Colors.white;
+            const Color fg = Colors.white;
             if (answered != null && isSelected) {
               bg = isCorrect ? const Color(0xFF22C55E) : const Color(0xFFEF4444);
             }
