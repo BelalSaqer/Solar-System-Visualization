@@ -60,6 +60,12 @@ class HomeController extends Controller {
     notifyListeners();
   }
 
+  void pause() {
+    if (!_orbiting) return;
+    _orbiting = false;
+    notifyListeners();
+  }
+
   void toggleOrbiting() {
     _orbiting = !_orbiting;
     notifyListeners();

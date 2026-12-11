@@ -129,6 +129,13 @@ void main() {
     expect(button('Play'), findsOneWidget);
   });
 
+  testWidgets('starts paused when the system asks for less motion', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpApp(tester);
+    expect(button('Play'), findsOneWidget);
+  });
+
   testWidgets('starts with the planet of the last visit', (tester) async {
     useScreen(tester, phone);
     await pumpApp(tester, preferences: FakePreferences(lastPlanet: 'Neptune'));

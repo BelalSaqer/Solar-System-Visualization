@@ -52,6 +52,18 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(_home.restoreLastPlanet());
   }
 
+  bool _motionChecked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Who asked the system for less motion sees the planets standing still until Play.
+    if (!_motionChecked) {
+      _motionChecked = true;
+      if (MediaQuery.disableAnimationsOf(context)) _home.pause();
+    }
+  }
+
   @override
   void dispose() {
     _home.dispose();
