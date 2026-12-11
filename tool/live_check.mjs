@@ -14,6 +14,17 @@ const APOD = 'https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=1';
 const CHAT = 'https://solar-system-chat.belalsaqer.workers.dev/';
 const DAY = 24 * 60 * 60 * 1000;
 
+/** The site's address, sent as a browser would, because both services must allow it. */
+export const ORIGIN = 'https://solar-system-3d-viz.web.app';
+
+/** Throws unless a browser on the site may read [response]. */
+function expectBrowserAccess(response) {
+  const allowed = response.headers.get('access-control-allow-origin');
+  if (allowed !== '*' && allowed !== ORIGIN) {
+    throw new Error(`browsers on the site may not read the answer (Access-Control-Allow-Origin: ${allowed ?? 'missing'})`);
+  }
+}
+
 /** Each check throws with a readable reason, or returns a short note. */
 export const checks = {
   'Live site': async (fetch) => {
@@ -31,9 +42,14 @@ export const checks = {
   },
 
   'NASA picture of the day': async (fetch, now) => {
-    const [entry] = await (await get(fetch, APOD)).json();
+    const response = await get(fetch, APOD, { Origin: ORIGIN });
+    expectBrowserAccess(response);
+    const [entry] = await response.json();
     if (!entry) throw new Error('the list is empty');
-    for (const field of ['title', 'date', 'explanation', 'media_type', 'permalink', 'hdurl']) {
+    // A video has no picture file; the app shows a link to it instead.
+    const needed = ['title', 'date', 'explanation', 'media_type', 'permalink'];
+    if (entry.media_type === 'image') needed.push('hdurl');
+    for (const field of needed) {
       if (typeof entry[field] !== 'string' || entry[field] === '') throw new Error(`the field "${field}" is missing`);
     }
     const age = now - Date.parse(entry.date);
@@ -44,12 +60,13 @@ export const checks = {
   'Chat Worker': async (fetch) => {
     const response = await fetch(CHAT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: ORIGIN },
       body: JSON.stringify({ message: 'In one short sentence: which planet is closest to the Sun?' }),
       signal: AbortSignal.timeout(60_000),
     });
     const text = await response.text();
     if (response.status !== 200) throw new Error(`HTTP ${response.status}: ${text.slice(0, 200)}`);
+    expectBrowserAccess(response);
     const { reply } = JSON.parse(text);
     if (typeof reply !== 'string' || reply.trim() === '') throw new Error('the reply is empty');
     const model = response.headers.get('x-chat-model') ?? '';
@@ -61,8 +78,8 @@ export const checks = {
 };
 
 /** GET with one retry after a network error or a 5xx, which are often over in seconds. */
-async function get(fetch, url, retryDelay = 10_000) {
-  const attempt = () => fetch(url, { signal: AbortSignal.timeout(60_000) });
+async function get(fetch, url, headers = {}, retryDelay = 10_000) {
+  const attempt = () => fetch(url, { headers, signal: AbortSignal.timeout(60_000) });
   let response = await attempt().catch(() => null);
   if (response === null || response.status >= 500) {
     await new Promise((resolve) => setTimeout(resolve, retryDelay));
