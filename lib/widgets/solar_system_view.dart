@@ -26,20 +26,8 @@ class _SpaceMission {
 }
 
 const List<_SpaceMission> _spaceMissions = [
-  _SpaceMission(
-    name: 'Voyager 1',
-    start: Offset(0, 0),
-    control: Offset(20, 15),
-    end: Offset(40, 40),
-    active: true,
-  ),
-  _SpaceMission(
-    name: 'New Horizons',
-    start: Offset(0, 0),
-    control: Offset(15, 8),
-    end: Offset(30, 30),
-    active: true,
-  ),
+  _SpaceMission(name: 'Voyager 1', start: Offset(0, 0), control: Offset(20, 15), end: Offset(40, 40), active: true),
+  _SpaceMission(name: 'New Horizons', start: Offset(0, 0), control: Offset(15, 8), end: Offset(30, 30), active: true),
 ];
 
 class _StarSeed {
@@ -57,23 +45,13 @@ class _AsteroidSeed {
   final double size;
   final int textureIndex;
 
-  const _AsteroidSeed(
-    this.angle,
-    this.radius,
-    this.size,
-    this.textureIndex,
-  );
+  const _AsteroidSeed(this.angle, this.radius, this.size, this.textureIndex);
 }
 
 List<_StarSeed> _generateStars(int count) {
   final rnd = math.Random(7);
   return List.generate(count, (_) {
-    return _StarSeed(
-      rnd.nextDouble(),
-      rnd.nextDouble(),
-      0.5 + rnd.nextDouble() * 1.3,
-      rnd.nextDouble() * math.pi * 2,
-    );
+    return _StarSeed(rnd.nextDouble(), rnd.nextDouble(), 0.5 + rnd.nextDouble() * 1.3, rnd.nextDouble() * math.pi * 2);
   });
 }
 
@@ -93,8 +71,7 @@ const double kZoomTargetMin = 0.7;
 const double kZoomTargetMax = 4.5;
 
 double orbitAngleFor(Planet planet, double simTime) {
-  return (planet.name.hashCode % 360) * math.pi / 180 +
-      simTime * planet.orbitSpeed;
+  return (planet.name.hashCode % 360) * math.pi / 180 + simTime * planet.orbitSpeed;
 }
 
 Planet? findPlanetByName(String? name, List<Planet> allPlanets) {
@@ -111,39 +88,24 @@ Planet? findPlanetByName(String? name, List<Planet> allPlanets) {
 double computeZoomTarget(String? planetName, List<Planet> allPlanets) {
   final planet = findPlanetByName(planetName, allPlanets);
   if (planet == null) return 1.0;
-  return (kMaxWorldRadius / (planet.distanceFromSun + 10))
-      .clamp(kZoomTargetMin, kZoomTargetMax);
+  return (kMaxWorldRadius / (planet.distanceFromSun + 10)).clamp(kZoomTargetMin, kZoomTargetMax);
 }
 
 /// World-space point (already rotated by [viewRotation]) that the camera
 /// should center on to keep [planetName] in view, or [Offset.zero] (the
 /// Sun) when null or unknown.
-Offset computePanTarget(
-  String? planetName,
-  List<Planet> allPlanets,
-  double simTime,
-  double viewRotation,
-) {
+Offset computePanTarget(String? planetName, List<Planet> allPlanets, double simTime, double viewRotation) {
   final planet = findPlanetByName(planetName, allPlanets);
   if (planet == null) return Offset.zero;
   final a = orbitAngleFor(planet, simTime) + viewRotation;
-  return Offset(
-    math.cos(a) * planet.distanceFromSun,
-    math.sin(a) * planet.distanceFromSun,
-  );
+  return Offset(math.cos(a) * planet.distanceFromSun, math.sin(a) * planet.distanceFromSun);
 }
 
 /// World-space point (already rotated by [viewRotation], same basis as
 /// [computePanTarget]) of [planet]'s moon at index [moonIndex].
-Offset moonWorldPosition(
-  Planet planet,
-  int moonIndex,
-  double simTime,
-  double viewRotation,
-) {
+Offset moonWorldPosition(Planet planet, int moonIndex, double simTime, double viewRotation) {
   final moon = planet.moons[moonIndex];
-  final moonAngle = simTime * (planet.orbitSpeed * 5 + 0.2) +
-      (2 * math.pi * moonIndex / planet.moons.length);
+  final moonAngle = simTime * (planet.orbitSpeed * 5 + 0.2) + (2 * math.pi * moonIndex / planet.moons.length);
   final baseA = orbitAngleFor(planet, simTime) + viewRotation;
   final ma = moonAngle + viewRotation;
   return Offset(
@@ -184,8 +146,7 @@ class SolarSystemView extends StatefulWidget {
   State<SolarSystemView> createState() => _SolarSystemViewState();
 }
 
-class _SolarSystemViewState extends State<SolarSystemView>
-    with SingleTickerProviderStateMixin {
+class _SolarSystemViewState extends State<SolarSystemView> with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   Duration _lastElapsed = Duration.zero;
   double _simTime = 0;
@@ -257,14 +218,14 @@ class _SolarSystemViewState extends State<SolarSystemView>
       }
     });
 
-    Future.wait(paths.map((path) async {
-      final data = await rootBundle.load(path);
-      final codec = await ui.instantiateImageCodec(
-        data.buffer.asUint8List(),
-      );
-      final frame = await codec.getNextFrame();
-      _images[path] = frame.image;
-    })).then(
+    Future.wait(
+      paths.map((path) async {
+        final data = await rootBundle.load(path);
+        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+        final frame = await codec.getNextFrame();
+        _images[path] = frame.image;
+      }),
+    ).then(
       (_) {
         if (!completer.isCompleted) completer.complete();
       },
@@ -386,23 +347,21 @@ class _SolarSystemViewState extends State<SolarSystemView>
         child: _assetsFailed
             ? _buildAssetErrorState()
             : !_assetsLoaded
-                ? const Center(
-                    child: CircularProgressIndicator(color: Colors.white70),
-                  )
-                : CustomPaint(
-                    painter: _SolarSystemPainter(
-                      simTime: _simTime,
-                      viewRotation: _viewRotation,
-                      tilt: _tilt,
-                      zoom: _zoom,
-                      panOffset: _panOffset,
-                      images: _images,
-                      selectedPlanet: widget.selectedPlanet,
-                      stars: _stars,
-                      asteroids: _asteroids,
-                      onHitTargets: (targets) => _hitTargets = targets,
-                    ),
-                  ),
+            ? const Center(child: CircularProgressIndicator(color: Colors.white70))
+            : CustomPaint(
+                painter: _SolarSystemPainter(
+                  simTime: _simTime,
+                  viewRotation: _viewRotation,
+                  tilt: _tilt,
+                  zoom: _zoom,
+                  panOffset: _panOffset,
+                  images: _images,
+                  selectedPlanet: widget.selectedPlanet,
+                  stars: _stars,
+                  asteroids: _asteroids,
+                  onHitTargets: (targets) => _hitTargets = targets,
+                ),
+              ),
       ),
     );
   }
@@ -422,10 +381,7 @@ class _SolarSystemViewState extends State<SolarSystemView>
               style: TextStyle(color: Colors.white70),
             ),
             const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: _retryLoadImages,
-              child: const Text('Retry'),
-            ),
+            OutlinedButton(onPressed: _retryLoadImages, child: const Text('Retry')),
           ],
         ),
       ),
@@ -488,8 +444,7 @@ class _SolarSystemPainter extends CustomPainter {
     final hitTargets = <PlanetHitTarget>[];
     final drawList = <_PlanetDrawInfo>[];
     for (final planet in planets) {
-      final screenPos =
-          project(orbitAngleFor(planet, simTime), planet.distanceFromSun);
+      final screenPos = project(orbitAngleFor(planet, simTime), planet.distanceFromSun);
       final radiusPx = math.max(planet.size * scale, 6.0);
       drawList.add(_PlanetDrawInfo(planet, screenPos, radiusPx));
     }
@@ -497,48 +452,35 @@ class _SolarSystemPainter extends CustomPainter {
 
     for (final info in drawList) {
       _drawPlanet(canvas, info, center, sunScreenPos, scale);
-      hitTargets.add(
-        PlanetHitTarget(info.planet, info.screenPos, info.radiusPx),
-      );
+      hitTargets.add(PlanetHitTarget(info.planet, info.screenPos, info.radiusPx));
     }
     onHitTargets(hitTargets);
   }
 
   void _drawBackground(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final gradient = ui.Gradient.radial(
-      size.center(Offset.zero),
-      size.longestSide * 0.75,
-      [const Color(0xFF10071F), const Color(0xFF020204)],
-    );
+    final gradient = ui.Gradient.radial(size.center(Offset.zero), size.longestSide * 0.75, [
+      const Color(0xFF10071F),
+      const Color(0xFF020204),
+    ]);
     canvas.drawRect(rect, Paint()..shader = gradient);
   }
 
   void _drawStars(Canvas canvas, Size size) {
     final paint = Paint()..color = Colors.white;
     for (final star in stars) {
-      final twinkle =
-          0.55 + 0.45 * math.sin(simTime * 1.5 + star.twinkleSeed);
+      final twinkle = 0.55 + 0.45 * math.sin(simTime * 1.5 + star.twinkleSeed);
       paint.color = Colors.white.withValues(alpha: twinkle.clamp(0.15, 1.0));
-      canvas.drawCircle(
-        Offset(star.dxFrac * size.width, star.dyFrac * size.height),
-        star.radius,
-        paint,
-      );
+      canvas.drawCircle(Offset(star.dxFrac * size.width, star.dyFrac * size.height), star.radius, paint);
     }
   }
 
-  void _drawOrbitPath(
-    Canvas canvas,
-    Offset Function(double, double, {double heightOffset}) project,
-    Planet planet,
-  ) {
+  void _drawOrbitPath(Canvas canvas, Offset Function(double, double, {double heightOffset}) project, Planet planet) {
     final isSelected = planet.name == selectedPlanet.name;
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = isSelected ? 1.6 : 1.0
-      ..color = (isSelected ? const Color(0xFF4A9EFF) : Colors.white)
-          .withValues(alpha: isSelected ? 0.55 : 0.22);
+      ..color = (isSelected ? const Color(0xFF4A9EFF) : Colors.white).withValues(alpha: isSelected ? 0.55 : 0.22);
 
     final path = Path();
     const segments = 128;
@@ -554,10 +496,7 @@ class _SolarSystemPainter extends CustomPainter {
     canvas.drawPath(path, paint);
   }
 
-  void _drawAsteroidBelt(
-    Canvas canvas,
-    Offset Function(double, double, {double heightOffset}) project,
-  ) {
+  void _drawAsteroidBelt(Canvas canvas, Offset Function(double, double, {double heightOffset}) project) {
     for (final asteroid in asteroids) {
       final image = images[asteroidTextures[asteroid.textureIndex]];
       if (image == null) continue;
@@ -577,22 +516,15 @@ class _SolarSystemPainter extends CustomPainter {
     }
   }
 
-  void _drawMissions(
-    Canvas canvas,
-    Offset Function(double, double, {double heightOffset}) project,
-  ) {
+  void _drawMissions(Canvas canvas, Offset Function(double, double, {double heightOffset}) project) {
     for (final mission in _spaceMissions) {
       final points = <Offset>[];
       const steps = 48;
       for (int i = 0; i <= steps; i++) {
         final t = i / steps;
         final mt = 1 - t;
-        final x = mt * mt * mission.start.dx +
-            2 * mt * t * mission.control.dx +
-            t * t * mission.end.dx;
-        final z = mt * mt * mission.start.dy +
-            2 * mt * t * mission.control.dy +
-            t * t * mission.end.dy;
+        final x = mt * mt * mission.start.dx + 2 * mt * t * mission.control.dx + t * t * mission.end.dx;
+        final z = mt * mt * mission.start.dy + 2 * mt * t * mission.control.dy + t * t * mission.end.dy;
         final angle = math.atan2(z, x);
         final radius = math.sqrt(x * x + z * z);
         points.add(project(angle, radius));
@@ -612,12 +544,8 @@ class _SolarSystemPainter extends CustomPainter {
 
       final t = (simTime * 0.1) % 1;
       final mt = 1 - t;
-      final mx = mt * mt * mission.start.dx +
-          2 * mt * t * mission.control.dx +
-          t * t * mission.end.dx;
-      final mz = mt * mt * mission.start.dy +
-          2 * mt * t * mission.control.dy +
-          t * t * mission.end.dy;
+      final mx = mt * mt * mission.start.dx + 2 * mt * t * mission.control.dx + t * t * mission.end.dx;
+      final mz = mt * mt * mission.start.dy + 2 * mt * t * mission.control.dy + t * t * mission.end.dy;
       final markerAngle = math.atan2(mz, mx);
       final markerRadius = math.sqrt(mx * mx + mz * mz);
       final markerPos = project(markerAngle, markerRadius);
@@ -627,14 +555,10 @@ class _SolarSystemPainter extends CustomPainter {
 
   void _drawSun(Canvas canvas, Offset center, double scale) {
     final glowRadius = math.max(2.0 * scale * 2.2, 30.0);
-    final glow = ui.Gradient.radial(
-      center,
-      glowRadius,
-      [
-        const Color(0xFFFDB813).withValues(alpha: 0.55),
-        const Color(0xFFFDB813).withValues(alpha: 0.0),
-      ],
-    );
+    final glow = ui.Gradient.radial(center, glowRadius, [
+      const Color(0xFFFDB813).withValues(alpha: 0.55),
+      const Color(0xFFFDB813).withValues(alpha: 0.0),
+    ]);
     canvas.drawCircle(center, glowRadius, Paint()..shader = glow);
 
     final image = images[sunTexture];
@@ -656,13 +580,7 @@ class _SolarSystemPainter extends CustomPainter {
     }
   }
 
-  void _drawPlanet(
-    Canvas canvas,
-    _PlanetDrawInfo info,
-    Offset canvasCenter,
-    Offset sunScreenPos,
-    double scale,
-  ) {
+  void _drawPlanet(Canvas canvas, _PlanetDrawInfo info, Offset canvasCenter, Offset sunScreenPos, double scale) {
     final planet = info.planet;
     final isSelected = planet.name == selectedPlanet.name;
     final center = info.screenPos;
@@ -687,9 +605,7 @@ class _SolarSystemPainter extends CustomPainter {
 
     final image = images[planet.texture];
     final lightDir = (sunScreenPos - center);
-    final lightDirNorm = lightDir.distance == 0
-        ? const Offset(0, -1)
-        : lightDir / lightDir.distance;
+    final lightDirNorm = lightDir.distance == 0 ? const Offset(0, -1) : lightDir / lightDir.distance;
     final spin = simTime * planet.rotationSpeed * 6;
 
     if (image != null) {
@@ -707,11 +623,10 @@ class _SolarSystemPainter extends CustomPainter {
       canvas.restore();
 
       final shadeCenter = center - lightDirNorm * radius * 0.7;
-      final shadeGradient = ui.Gradient.radial(
-        shadeCenter,
-        radius * 2.0,
-        [Colors.transparent, Colors.black.withValues(alpha: 0.55)],
-      );
+      final shadeGradient = ui.Gradient.radial(shadeCenter, radius * 2.0, [
+        Colors.transparent,
+        Colors.black.withValues(alpha: 0.55),
+      ]);
       canvas.drawCircle(
         center,
         radius,
@@ -761,16 +676,8 @@ class _SolarSystemPainter extends CustomPainter {
   void _drawSaturnRing(Canvas canvas, ui.Image ringImage, Offset center, double rx) {
     final ry = rx * 0.34;
     final outer = Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
-    final inner = Rect.fromCenter(
-      center: center,
-      width: rx * 2 * 0.6,
-      height: ry * 2 * 0.6,
-    );
-    final path = Path.combine(
-      PathOperation.difference,
-      Path()..addOval(outer),
-      Path()..addOval(inner),
-    );
+    final inner = Rect.fromCenter(center: center, width: rx * 2 * 0.6, height: ry * 2 * 0.6);
+    final path = Path.combine(PathOperation.difference, Path()..addOval(outer), Path()..addOval(inner));
     canvas.save();
     canvas.clipPath(path);
     canvas.drawImageRect(

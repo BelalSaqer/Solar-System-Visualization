@@ -54,9 +54,7 @@ class ChatService {
     }
 
     if (response.statusCode != 200) {
-      throw ChatServiceException(
-        data['error'] as String? ?? 'Something went wrong (HTTP ${response.statusCode}).',
-      );
+      throw ChatServiceException(data['error'] as String? ?? 'Something went wrong (HTTP ${response.statusCode}).');
     }
 
     final reply = data['reply'] as String?;

@@ -16,18 +16,11 @@ ThemeData buildAppTheme() {
       secondary: AppColors.primary,
       surface: AppColors.surface,
     ),
-    textTheme: base.textTheme.apply(
-      bodyColor: Colors.white,
-      displayColor: Colors.white,
-    ),
+    textTheme: base.textTheme.apply(bodyColor: Colors.white, displayColor: Colors.white),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
     ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-    ),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: AppColors.primary)),
   );
 }

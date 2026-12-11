@@ -60,14 +60,7 @@ const List<Planet> planets = [
       "The Earth's core is as hot as the surface of the sun",
       "Our planet's atmosphere extends up to 10,000 kilometers into space",
     ],
-    moons: [
-      Moon(
-        name: 'Moon',
-        size: 0.27,
-        distance: 2,
-        texture: 'assets/textures/2k_moon.jpg',
-      ),
-    ],
+    moons: [Moon(name: 'Moon', size: 0.27, distance: 2, texture: 'assets/textures/2k_moon.jpg')],
   ),
   Planet(
     name: 'Mars',

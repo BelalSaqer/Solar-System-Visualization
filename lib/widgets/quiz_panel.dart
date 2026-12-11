@@ -85,15 +85,12 @@ class _QuizPanelState extends State<QuizPanel> {
     final message = _score == quizQuestions.length
         ? "Perfect score! You're a solar system expert! 🌟"
         : _score >= quizQuestions.length / 2
-            ? 'Good job! Keep learning about our solar system! 🌎'
-            : 'Keep exploring and learning about our solar system! 🚀';
+        ? 'Good job! Keep learning about our solar system! 🌎'
+        : 'Keep exploring and learning about our solar system! 🚀';
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -109,8 +106,10 @@ class _QuizPanelState extends State<QuizPanel> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('Your score: $_score out of ${quizQuestions.length}',
-              style: const TextStyle(fontSize: 18, color: Colors.white)),
+          Text(
+            'Your score: $_score out of ${quizQuestions.length}',
+            style: const TextStyle(fontSize: 18, color: Colors.white),
+          ),
           if (_bestScore != null) ...[
             const SizedBox(height: 4),
             Text(
@@ -123,8 +122,10 @@ class _QuizPanelState extends State<QuizPanel> {
           const SizedBox(height: 12),
           Text(message, style: const TextStyle(color: Color(0xFFD1D5DB))),
           const SizedBox(height: 20),
-          const Text('Review Your Answers:',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white)),
+          const Text(
+            'Review Your Answers:',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white),
+          ),
           const SizedBox(height: 12),
           ...List.generate(quizQuestions.length, (index) {
             final q = quizQuestions[index];
@@ -141,12 +142,19 @@ class _QuizPanelState extends State<QuizPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(q.question, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500)),
+                  Text(
+                    q.question,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                  ),
                   const SizedBox(height: 4),
-                  Text('Your answer: ${_userAnswers[index]}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13)),
-                  Text('Correct answer: ${q.correctAnswer}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13)),
+                  Text(
+                    'Your answer: ${_userAnswers[index]}',
+                    style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+                  ),
+                  Text(
+                    'Correct answer: ${q.correctAnswer}',
+                    style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+                  ),
                 ],
               ),
             );
@@ -164,10 +172,7 @@ class _QuizPanelState extends State<QuizPanel> {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -181,7 +186,10 @@ class _QuizPanelState extends State<QuizPanel> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(q.question, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white)),
+          Text(
+            q.question,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white),
+          ),
           const SizedBox(height: 16),
           ...q.options.map((option) {
             final isSelected = answered == option;
@@ -212,12 +220,11 @@ class _QuizPanelState extends State<QuizPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              OutlinedButton(
-                onPressed: _currentQuestion == 0 ? null : _goPrevious,
-                child: const Text('Previous'),
+              OutlinedButton(onPressed: _currentQuestion == 0 ? null : _goPrevious, child: const Text('Previous')),
+              Text(
+                'Question ${_currentQuestion + 1} of ${quizQuestions.length}',
+                style: const TextStyle(color: Color(0xFF9CA3AF)),
               ),
-              Text('Question ${_currentQuestion + 1} of ${quizQuestions.length}',
-                  style: const TextStyle(color: Color(0xFF9CA3AF))),
               OutlinedButton(
                 onPressed: answered == null ? null : _goNext,
                 child: Text(_currentQuestion == quizQuestions.length - 1 ? 'Finish' : 'Next'),

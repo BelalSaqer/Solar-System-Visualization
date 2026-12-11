@@ -16,19 +16,14 @@ class PlanetInfoPanel extends StatelessWidget {
       children: [
         Text(
           planet.name,
-          style: const TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: AppColors.primary,
-          ),
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.primary),
         ),
         const SizedBox(height: 20),
         Text(
           'Quick Facts',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 12),
         GridView.count(
@@ -48,23 +43,18 @@ class PlanetInfoPanel extends StatelessWidget {
         const Divider(height: 40, color: Colors.white24),
         Text(
           'Description',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 12),
-        Text(
-          planet.description,
-          style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 16, height: 1.5),
-        ),
+        Text(planet.description, style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 16, height: 1.5)),
         const Divider(height: 40, color: Colors.white24),
         Text(
           'Fun Facts',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 12),
         ...planet.funFacts.map(
@@ -75,10 +65,7 @@ class PlanetInfoPanel extends StatelessWidget {
               children: [
                 const Text('•  ', style: TextStyle(color: Color(0xFFD1D5DB), fontSize: 16)),
                 Expanded(
-                  child: Text(
-                    fact,
-                    style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 16, height: 1.4),
-                  ),
+                  child: Text(fact, style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 16, height: 1.4)),
                 ),
               ],
             ),

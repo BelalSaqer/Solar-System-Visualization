@@ -4,12 +4,7 @@ class Moon {
   final double distance;
   final String texture;
 
-  const Moon({
-    required this.name,
-    required this.size,
-    required this.distance,
-    required this.texture,
-  });
+  const Moon({required this.name, required this.size, required this.distance, required this.texture});
 }
 
 class Planet {

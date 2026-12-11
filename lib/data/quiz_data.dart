@@ -47,8 +47,7 @@ const List<QuizQuestion> quizQuestions = [
     correctAnswer: 'Jupiter',
   ),
   QuizQuestion(
-    question:
-        "Which planet is known as Earth's twin due to its similar size?",
+    question: "Which planet is known as Earth's twin due to its similar size?",
     options: ['Mars', 'Venus', 'Mercury', 'Uranus'],
     correctAnswer: 'Venus',
   ),

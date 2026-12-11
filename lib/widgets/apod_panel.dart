@@ -114,9 +114,7 @@ class _ApodContent extends StatelessWidget {
                 fit: BoxFit.cover,
                 loadingBuilder: (context, child, progress) {
                   if (progress == null) return child;
-                  return const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  );
+                  return const Center(child: CircularProgressIndicator(color: AppColors.primary));
                 },
                 errorBuilder: (context, error, stack) => Container(
                   color: AppColors.surface,
@@ -129,10 +127,7 @@ class _ApodContent extends StatelessWidget {
         else
           Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)),
             child: const Text(
               "Today's entry is a video — view it on NASA's site below.",
               style: TextStyle(color: Color(0xFF9CA3AF)),
@@ -148,10 +143,7 @@ class _ApodContent extends StatelessWidget {
           Text('© ${entry.copyright}', style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12)),
         ],
         const SizedBox(height: 12),
-        Text(
-          entry.explanation,
-          style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 15, height: 1.5),
-        ),
+        Text(entry.explanation, style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 15, height: 1.5)),
         const SizedBox(height: 20),
         OutlinedButton.icon(
           onPressed: () => openExternalUrl(context, entry.nasaUrl),

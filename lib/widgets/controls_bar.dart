@@ -4,11 +4,7 @@ class ControlsBar extends StatelessWidget {
   final bool autoRotate;
   final VoidCallback onToggleAutoRotate;
 
-  const ControlsBar({
-    super.key,
-    required this.autoRotate,
-    required this.onToggleAutoRotate,
-  });
+  const ControlsBar({super.key, required this.autoRotate, required this.onToggleAutoRotate});
 
   @override
   Widget build(BuildContext context) {

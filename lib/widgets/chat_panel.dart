@@ -37,9 +37,7 @@ class _ChatPanelState extends State<ChatPanel> {
     final text = _controller.text.trim();
     if (text.isEmpty || _sending) return;
 
-    final historyBeforeThisMessage = _messages
-        .map((m) => ChatTurn(role: m.role, content: m.content))
-        .toList();
+    final historyBeforeThisMessage = _messages.map((m) => ChatTurn(role: m.role, content: m.content)).toList();
 
     setState(() {
       _messages.add(_ChatMessage('user', text));
@@ -139,10 +137,7 @@ class _ChatPanelState extends State<ChatPanel> {
                     filled: true,
                     fillColor: AppColors.surface,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      borderSide: BorderSide.none,
-                    ),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
                   ),
                   onSubmitted: (_) => _send(),
                   textInputAction: TextInputAction.send,
@@ -195,10 +190,7 @@ class _ChatPanelState extends State<ChatPanel> {
           color: isUser ? AppColors.primary.withValues(alpha: 0.85) : AppColors.surface,
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Text(
-          message.content,
-          style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4),
-        ),
+        child: Text(message.content, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4)),
       ),
     );
   }

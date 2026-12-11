@@ -51,9 +51,8 @@ class ApodService {
   static ApodEntry? _cached;
   static String? _cachedForDate;
 
-  static Future<http.Response> _get(String key) => http
-      .get(Uri.https('api.nasa.gov', '/planetary/apod', {'api_key': key}))
-      .timeout(const Duration(seconds: 12));
+  static Future<http.Response> _get(String key) =>
+      http.get(Uri.https('api.nasa.gov', '/planetary/apod', {'api_key': key})).timeout(const Duration(seconds: 12));
 
   static Future<ApodEntry> fetch() async {
     final today = DateTime.now().toIso8601String().substring(0, 10);

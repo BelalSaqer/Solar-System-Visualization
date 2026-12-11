@@ -37,10 +37,7 @@ class TimelinePanel extends StatelessWidget {
           style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
         ),
         const SizedBox(height: 20),
-        ...historicalEvents.map((event) => _TimelineEntry(
-              event: event,
-              onTap: () => onEventSelect(event),
-            )),
+        ...historicalEvents.map((event) => _TimelineEntry(event: event, onTap: () => onEventSelect(event))),
       ],
     );
   }
@@ -108,10 +105,7 @@ class _TimelineEntry extends StatelessWidget {
                               color: color.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: Text(
-                              _typeLabel(event.type),
-                              style: TextStyle(color: color, fontSize: 11),
-                            ),
+                            child: Text(_typeLabel(event.type), style: TextStyle(color: color, fontSize: 11)),
                           ),
                         ],
                       ),

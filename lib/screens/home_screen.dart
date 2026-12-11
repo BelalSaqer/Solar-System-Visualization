@@ -91,9 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (context) {
         return DraggableScrollableSheet(
           initialChildSize: isNarrow ? 0.55 : 0.82,
@@ -174,16 +172,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: 380,
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      border: Border(
-                        left: BorderSide(color: AppColors.primary.withValues(alpha: 0.2)),
-                      ),
+                      border: Border(left: BorderSide(color: AppColors.primary.withValues(alpha: 0.2))),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: TimelinePanel(onEventSelect: _handleEventSelect),
-                        ),
+                        Expanded(child: TimelinePanel(onEventSelect: _handleEventSelect)),
                         if (_selectedEvent != null)
                           Container(
                             margin: const EdgeInsets.all(16),
@@ -195,8 +189,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Selected Event:',
-                                    style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                                const Text(
+                                  'Selected Event:',
+                                  style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                                ),
                                 const SizedBox(height: 4),
                                 Text(
                                   '${_selectedEvent!.title} (${_selectedEvent!.date})',
@@ -242,11 +238,7 @@ class _InfoSheet extends StatefulWidget {
   final Planet planet;
   final ValueChanged<HistoricalEvent> onEventSelect;
 
-  const _InfoSheet({
-    required this.initialTab,
-    required this.planet,
-    required this.onEventSelect,
-  });
+  const _InfoSheet({required this.initialTab, required this.planet, required this.onEventSelect});
 
   @override
   State<_InfoSheet> createState() => _InfoSheetState();
@@ -264,10 +256,7 @@ class _InfoSheetState extends State<_InfoSheet> {
           child: Container(
             width: 40,
             height: 4,
-            decoration: BoxDecoration(
-              color: Colors.white24,
-              borderRadius: BorderRadius.circular(2),
-            ),
+            decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
           ),
         ),
         SingleChildScrollView(
@@ -321,9 +310,7 @@ class _TabButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? AppColors.primary.withValues(alpha: 0.25) : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selected ? AppColors.primary : Colors.white24,
-          ),
+          border: Border.all(color: selected ? AppColors.primary : Colors.white24),
         ),
         alignment: Alignment.center,
         child: Text(
