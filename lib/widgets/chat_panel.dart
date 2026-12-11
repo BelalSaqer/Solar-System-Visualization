@@ -115,6 +115,9 @@ class _ChatPanelState extends State<ChatPanel> {
           Expanded(
             child: TextField(
               controller: _input,
+              // Grows with a long question, up to four lines.
+              minLines: 1,
+              maxLines: 4,
               decoration: InputDecoration(
                 hintText: 'Ask about space',
                 hintStyle: const TextStyle(color: AppColors.mutedText),

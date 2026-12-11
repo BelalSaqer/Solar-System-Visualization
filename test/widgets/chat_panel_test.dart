@@ -65,6 +65,14 @@ void main() {
     expect(isLive('Answer to: two'), isTrue);
   });
 
+  testWidgets('the box grows with a long question', (tester) async {
+    await showChat(tester, FakeChatService());
+    final oneLine = tester.getSize(find.byType(TextField)).height;
+    await tester.enterText(find.byType(TextField), 'Why ' * 60);
+    await tester.pump();
+    expect(tester.getSize(find.byType(TextField)).height, greaterThan(oneLine * 1.5));
+  });
+
   testWidgets('a message that is too long is not sent or cut off', (tester) async {
     final service = FakeChatService();
     await showChat(tester, service);
