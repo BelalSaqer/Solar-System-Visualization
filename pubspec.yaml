@@ -24,6 +24,22 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Listed one by one, so the READMEs next to them are not shipped.
   assets:
-    - assets/apod/
-    - assets/textures/
+    - assets/apod/saved.jpg
+    - assets/apod/saved.json
+    - assets/textures/2k_asteroid_1.jpg
+    - assets/textures/2k_asteroid_2.jpg
+    - assets/textures/2k_asteroid_3.jpg
+    - assets/textures/2k_asteroid_4.jpg
+    - assets/textures/2k_earth_daymap.jpg
+    - assets/textures/2k_jupiter.jpg
+    - assets/textures/2k_mars.jpg
+    - assets/textures/2k_mercury.jpg
+    - assets/textures/2k_moon.jpg
+    - assets/textures/2k_neptune.jpg
+    - assets/textures/2k_saturn.jpg
+    - assets/textures/2k_saturn_ring_alpha.png
+    - assets/textures/2k_sun.jpg
+    - assets/textures/2k_uranus.jpg
+    - assets/textures/2k_venus_surface.jpg
