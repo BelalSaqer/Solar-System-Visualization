@@ -73,7 +73,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text('${event.title} (${event.date})${planet == null ? '' : ': flying to $planet'}'),
-          width: min(560, sceneWidth - 16),
+          // Narrow enough to leave the zoom buttons at the right edge free.
+          width: min(560, sceneWidth - 2 * 64),
           // A snackbar with an action stays forever unless told otherwise.
           persist: persist,
           showCloseIcon: persist,

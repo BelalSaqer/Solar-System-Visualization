@@ -74,7 +74,12 @@ void main() {
         await tester.tap(find.text("Galileo's Observations"));
         await wait(tester, const Duration(seconds: 1));
 
-        final note = tester.getRect(find.byType(SnackBar));
+        // The SnackBar widget spans the width; its card is narrower.
+        final note = tester.getRect(find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first);
+        for (final tooltip in ['Zoom in', 'Zoom out', 'Show the whole system']) {
+          expect(find.byTooltip(tooltip).hitTestable(), findsOneWidget, reason: tooltip);
+          expect(note.overlaps(tester.getRect(find.byTooltip(tooltip))), isFalse, reason: tooltip);
+        }
         for (final label in ['Planet Info', 'Timeline', 'Quiz', 'Today', 'Ask AI']) {
           expect(button(label).hitTestable(), findsOneWidget, reason: label);
           final noteText = tester.getRect(find.textContaining("Galileo's Observations (1610)"));
