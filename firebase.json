@@ -8,7 +8,7 @@
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
-        "source": "/*.@(html|js|json)",
+        "source": "**/*.@(html|js|json|bin)",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ]
