@@ -6,6 +6,8 @@ import 'timeline_panel.dart';
 
 /// The timeline beside the solar system, on wide screens.
 class TimelineSidebar extends StatelessWidget {
+  static const double width = 380;
+
   final HistoricalEvent? selectedEvent;
   final ValueChanged<HistoricalEvent> onEventSelect;
 
@@ -15,33 +17,49 @@ class TimelineSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final event = selectedEvent;
     return Container(
-      width: 380,
+      width: width,
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(left: BorderSide(color: AppColors.primary.withValues(alpha: 0.2))),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: TimelinePanel(onEventSelect: onEventSelect)),
-          if (event != null)
-            Container(
-              margin: const EdgeInsets.all(16),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: TimelinePanel(onEventSelect: onEventSelect)),
+            // Never more than a quarter of the height, so the list stays usable.
+            if (event != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: constraints.maxHeight / 4),
+                child: _SelectedEvent(event),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Selected Event:', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  Text('${event.title} (${event.date})'),
-                ],
-              ),
-            ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectedEvent extends StatelessWidget {
+  final HistoricalEvent event;
+
+  const _SelectedEvent(this.event);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.raisedSurface, borderRadius: BorderRadius.circular(10)),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Selected Event:', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text('${event.title} (${event.date})'),
+          ],
+        ),
       ),
     );
   }

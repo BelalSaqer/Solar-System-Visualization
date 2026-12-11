@@ -20,6 +20,24 @@ class PanelTitle extends StatelessWidget {
   }
 }
 
+/// The heading of a part of a panel.
+class SectionTitle extends StatelessWidget {
+  final String text;
+
+  const SectionTitle(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.text),
+      ),
+    );
+  }
+}
+
 /// Shown when something failed to load: what happened, and a way to try again.
 class RetryMessage extends StatelessWidget {
   final IconData icon;
