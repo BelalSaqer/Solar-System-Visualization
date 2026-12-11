@@ -93,7 +93,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - name: Build, and fail if an API key is in main.dart.js
+      - name: Build, and fail if an API key is in the build
         run: dart run tool/build_web.dart
 
   android:
