@@ -49,8 +49,15 @@ async function askModel(ai: Ai, model: string, chat: ChatRequest): Promise<strin
   });
 
   const reply = extractReply(result);
-  if (reply === null) throw new Error("The model returned no text");
+  if (reply === null) throw new EmptyReplyError();
   return reply;
+}
+
+/** The model answered, but without text. Another model may do better. */
+class EmptyReplyError extends Error {
+  constructor() {
+    super("The model returned no text");
+  }
 }
 
 /**
@@ -72,10 +79,12 @@ export function extractReply(result: unknown): string | null {
 /**
  * True if this model can't answer but another one might: retired (5028), not
  * found (5007, 3042), not allowed on this account or plan (5018, 3041, 5035) or
- * out of capacity (3040). The messages start with the code.
+ * out of capacity (3040). The messages start with the code. Also true for an
+ * empty answer.
  * https://developers.cloudflare.com/workers-ai/platform/errors/
  */
 function isModelUnavailable(error: unknown): error is Error {
+  if (error instanceof EmptyReplyError) return true;
   return (
     error instanceof Error &&
     /\b(5028|5007|3042|5018|3041|5035|3040)\b|was deprecated|no such model|capacity temporarily exceeded/i.test(error.message)

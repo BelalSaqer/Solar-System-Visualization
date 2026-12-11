@@ -118,6 +118,13 @@ describe("the fallback model", () => {
     expect(logged).toHaveBeenCalledOnce();
   });
 
+  it("answers when the first one sends no text", async () => {
+    run.mockResolvedValueOnce({ choices: [{ message: { content: "  " } }] }).mockResolvedValueOnce({ response: "Rust." });
+    const response = await send({ message: "hi" });
+    expect(await response.json()).toEqual({ reply: "Rust." });
+    expect(modelsAsked()).toEqual(["@cf/test/model", "@cf/test/fallback"]);
+  });
+
   it.each([
     ["the daily allowance, which all models share, is used up", "3036: You have used up your daily free allocation"],
     ["the failure has nothing to do with the model", "3007: Request timeout"],
