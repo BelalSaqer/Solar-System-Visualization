@@ -5,7 +5,10 @@ https://www.solarsystemscope.com/textures/ under the
 [Creative Commons Attribution 4.0 International licence](https://creativecommons.org/licenses/by/4.0/)
 (CC BY 4.0). The repository's own `LICENSE` does not apply to them.
 
-The files are unmodified downloads of the 2k versions. Four were only renamed:
+**The files here are modified copies.** The 2k originals (2048x1024) were resized and re-compressed to
+keep the app small: `2k_asteroid_2`, `_3` and `_4` are 512x256, the other JPEG files 1024x512. Only
+`2k_saturn_ring_alpha.png` is unmodified. The "2k" in the names refers to the originals. Four files
+were also renamed:
 
 | File here | Original |
 |---|---|
