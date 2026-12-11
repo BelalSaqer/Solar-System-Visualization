@@ -1,71 +1,41 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../services/chat_service.dart';
+import '../models/chat_turn.dart';
+import '../state/chat_controller.dart';
 import '../theme/app_theme.dart';
 
 class ChatPanel extends StatefulWidget {
-  final String? selectedPlanetName;
+  final ChatController controller;
+  final String selectedPlanetName;
 
-  const ChatPanel({super.key, this.selectedPlanetName});
+  const ChatPanel({super.key, required this.controller, required this.selectedPlanetName});
 
   @override
   State<ChatPanel> createState() => _ChatPanelState();
 }
 
-class _ChatMessage {
-  final String role;
-  final String content;
-
-  const _ChatMessage(this.role, this.content);
-}
-
 class _ChatPanelState extends State<ChatPanel> {
-  final List<_ChatMessage> _messages = [];
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  bool _sending = false;
-  String? _error;
+
+  ChatController get _chat => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _chat.addListener(_scrollToBottom);
+  }
 
   @override
   void dispose() {
+    _chat.removeListener(_scrollToBottom);
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty || _sending) return;
-
-    final historyBeforeThisMessage = _messages.map((m) => ChatTurn(role: m.role, content: m.content)).toList();
-
-    setState(() {
-      _messages.add(_ChatMessage('user', text));
-      _controller.clear();
-      _sending = true;
-      _error = null;
-    });
-    _scrollToBottom();
-
-    try {
-      final reply = await ChatService.sendMessage(
-        message: text,
-        history: historyBeforeThisMessage,
-        selectedPlanet: widget.selectedPlanetName,
-      );
-      if (!mounted) return;
-      setState(() {
-        _messages.add(_ChatMessage('assistant', reply));
-        _sending = false;
-      });
-      _scrollToBottom();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _sending = false;
-      });
-    }
+  void _send() {
+    if (_chat.send(_controller.text, selectedPlanet: widget.selectedPlanetName)) _controller.clear();
   }
 
   void _scrollToBottom() {
@@ -81,6 +51,10 @@ class _ChatPanelState extends State<ChatPanel> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(listenable: _chat, builder: (context, _) => _buildContent());
+  }
+
+  Widget _buildContent() {
     return Column(
       children: [
         const Padding(
@@ -97,21 +71,31 @@ class _ChatPanelState extends State<ChatPanel> {
           ),
         ),
         Expanded(
-          child: _messages.isEmpty
+          child: _chat.turns.isEmpty
               ? _buildEmptyState()
               : ListView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  itemCount: _messages.length,
-                  itemBuilder: (context, index) => _buildBubble(_messages[index]),
+                  itemCount: _chat.turns.length,
+                  itemBuilder: (context, index) => _buildBubble(_chat.turns[index]),
                 ),
         ),
-        if (_error != null)
+        if (_chat.error case final error?)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text(_error!, style: const TextStyle(color: Color(0xFFEF4444), fontSize: 13)),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(error, style: const TextStyle(color: AppColors.errorText)),
+                ),
+                TextButton(
+                  onPressed: () => _chat.retry(selectedPlanet: widget.selectedPlanetName),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
           ),
-        if (_sending)
+        if (_chat.sending)
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: Align(
@@ -133,7 +117,7 @@ class _ChatPanelState extends State<ChatPanel> {
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     hintText: 'Ask about planets, moons, missions…',
-                    hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    hintStyle: const TextStyle(color: AppColors.mutedText),
                     filled: true,
                     fillColor: AppColors.surface,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -145,7 +129,7 @@ class _ChatPanelState extends State<ChatPanel> {
               ),
               const SizedBox(width: 8),
               IconButton.filled(
-                onPressed: _sending ? null : _send,
+                onPressed: _chat.sending ? null : _send,
                 style: IconButton.styleFrom(backgroundColor: AppColors.primary),
                 icon: const Icon(Icons.send, size: 18),
               ),
@@ -163,14 +147,12 @@ class _ChatPanelState extends State<ChatPanel> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.auto_awesome, color: Color(0xFF9CA3AF), size: 36),
+            const Icon(Icons.auto_awesome, color: AppColors.mutedText, size: 36),
             const SizedBox(height: 12),
             Text(
-              widget.selectedPlanetName != null
-                  ? 'Ask me anything about ${widget.selectedPlanetName}, or space in general.'
-                  : 'Ask me anything about the solar system, space missions, or astronomy.',
+              'Ask me anything about ${widget.selectedPlanetName}, or space in general.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF9CA3AF)),
+              style: const TextStyle(color: AppColors.mutedText),
             ),
           ],
         ),
@@ -178,8 +160,8 @@ class _ChatPanelState extends State<ChatPanel> {
     );
   }
 
-  Widget _buildBubble(_ChatMessage message) {
-    final isUser = message.role == 'user';
+  Widget _buildBubble(ChatTurn message) {
+    final isUser = message.role == ChatRole.user;
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(

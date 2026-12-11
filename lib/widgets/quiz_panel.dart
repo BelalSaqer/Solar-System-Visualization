@@ -1,90 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/quiz_data.dart';
+import '../state/quiz_controller.dart';
 import '../theme/app_theme.dart';
-import '../utils/app_prefs.dart';
+import 'panel_parts.dart';
 
-class QuizPanel extends StatefulWidget {
-  const QuizPanel({super.key});
+class QuizPanel extends StatelessWidget {
+  final QuizController controller;
 
-  @override
-  State<QuizPanel> createState() => _QuizPanelState();
-}
-
-class _QuizPanelState extends State<QuizPanel> {
-  int _currentQuestion = 0;
-  int _score = 0;
-  bool _showScore = false;
-  int? _bestScore;
-  final List<String?> _userAnswers = List.filled(quizQuestions.length, null);
-
-  @override
-  void initState() {
-    super.initState();
-    AppPrefs.loadBestScore().then((value) {
-      if (mounted) setState(() => _bestScore = value);
-    });
-  }
-
-  void _handleAnswer(String answer) {
-    setState(() {
-      final wasAnswered = _userAnswers[_currentQuestion] != null;
-      _userAnswers[_currentQuestion] = answer;
-      if (!wasAnswered && answer == quizQuestions[_currentQuestion].correctAnswer) {
-        _score++;
-      }
-    });
-  }
-
-  void _goNext() {
-    if (_currentQuestion < quizQuestions.length - 1) {
-      setState(() => _currentQuestion++);
-    } else if (_userAnswers.every((a) => a != null)) {
-      setState(() => _showScore = true);
-      AppPrefs.saveBestScoreIfHigher(_score).then((_) {
-        AppPrefs.loadBestScore().then((value) {
-          if (mounted) setState(() => _bestScore = value);
-        });
-      });
-    }
-  }
-
-  void _goPrevious() {
-    if (_currentQuestion > 0) {
-      setState(() => _currentQuestion--);
-    }
-  }
-
-  void _reset() {
-    setState(() {
-      _currentQuestion = 0;
-      _score = 0;
-      _showScore = false;
-      for (var i = 0; i < _userAnswers.length; i++) {
-        _userAnswers[i] = null;
-      }
-    });
-  }
+  const QuizPanel({super.key, required this.controller});
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
-      children: [
-        const Text(
-          'Solar System Quiz',
-          style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.primary),
-        ),
-        const SizedBox(height: 20),
-        if (_showScore) _buildScoreCard() else _buildQuestionCard(),
-      ],
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+        children: [
+          const PanelTitle('Solar System Quiz'),
+          const SizedBox(height: 20),
+          if (controller.finished) _buildScoreCard() else _buildQuestionCard(),
+        ],
+      ),
     );
   }
 
   Widget _buildScoreCard() {
-    final message = _score == quizQuestions.length
+    final quizQuestions = controller.questions;
+    final score = controller.score;
+    final bestScore = controller.bestScore;
+    final message = score == quizQuestions.length
         ? "Perfect score! You're a solar system expert! 🌟"
-        : _score >= quizQuestions.length / 2
+        : score >= quizQuestions.length / 2
         ? 'Good job! Keep learning about our solar system! 🌎'
         : 'Keep exploring and learning about our solar system! 🚀';
 
@@ -99,7 +45,7 @@ class _QuizPanelState extends State<QuizPanel> {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
-              value: _score / quizQuestions.length,
+              value: score / quizQuestions.length,
               minHeight: 8,
               backgroundColor: Colors.white12,
               color: AppColors.primary,
@@ -107,20 +53,20 @@ class _QuizPanelState extends State<QuizPanel> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Your score: $_score out of ${quizQuestions.length}',
+            'Your score: $score out of ${quizQuestions.length}',
             style: const TextStyle(fontSize: 18, color: Colors.white),
           ),
-          if (_bestScore != null) ...[
+          if (bestScore != null) ...[
             const SizedBox(height: 4),
             Text(
-              _bestScore == _score && _score > 0
+              bestScore == score && score > 0
                   ? 'That\'s your best score yet! 🏆'
-                  : 'Best score: $_bestScore out of ${quizQuestions.length}',
+                  : 'Best score: $bestScore out of ${quizQuestions.length}',
               style: const TextStyle(fontSize: 13, color: AppColors.primary),
             ),
           ],
           const SizedBox(height: 12),
-          Text(message, style: const TextStyle(color: Color(0xFFD1D5DB))),
+          Text(message, style: const TextStyle(color: AppColors.bodyText)),
           const SizedBox(height: 20),
           const Text(
             'Review Your Answers:',
@@ -129,7 +75,7 @@ class _QuizPanelState extends State<QuizPanel> {
           const SizedBox(height: 12),
           ...List.generate(quizQuestions.length, (index) {
             final q = quizQuestions[index];
-            final correct = _userAnswers[index] == q.correctAnswer;
+            final correct = controller.answerTo(index) == q.correctAnswer;
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
@@ -148,27 +94,28 @@ class _QuizPanelState extends State<QuizPanel> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Your answer: ${_userAnswers[index]}',
-                    style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+                    'Your answer: ${controller.answerTo(index)}',
+                    style: const TextStyle(color: AppColors.mutedText, fontSize: 13),
                   ),
                   Text(
                     'Correct answer: ${q.correctAnswer}',
-                    style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+                    style: const TextStyle(color: AppColors.mutedText, fontSize: 13),
                   ),
                 ],
               ),
             );
           }),
           const SizedBox(height: 8),
-          FilledButton(onPressed: _reset, child: const Text('Try Again')),
+          FilledButton(onPressed: controller.restart, child: const Text('Try Again')),
         ],
       ),
     );
   }
 
   Widget _buildQuestionCard() {
-    final q = quizQuestions[_currentQuestion];
-    final answered = _userAnswers[_currentQuestion];
+    final quizQuestions = controller.questions;
+    final q = controller.question;
+    final answered = controller.answer;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -179,7 +126,7 @@ class _QuizPanelState extends State<QuizPanel> {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
-              value: _currentQuestion / quizQuestions.length,
+              value: controller.index / quizQuestions.length,
               minHeight: 8,
               backgroundColor: Colors.white12,
               color: AppColors.primary,
@@ -204,7 +151,7 @@ class _QuizPanelState extends State<QuizPanel> {
               child: SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: (answered != null && !isSelected) ? null : () => _handleAnswer(option),
+                  onPressed: (answered != null && !isSelected) ? null : () => controller.select(option),
                   style: OutlinedButton.styleFrom(
                     backgroundColor: bg,
                     foregroundColor: fg,
@@ -220,14 +167,14 @@ class _QuizPanelState extends State<QuizPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              OutlinedButton(onPressed: _currentQuestion == 0 ? null : _goPrevious, child: const Text('Previous')),
+              OutlinedButton(onPressed: controller.isFirst ? null : controller.previous, child: const Text('Previous')),
               Text(
-                'Question ${_currentQuestion + 1} of ${quizQuestions.length}',
-                style: const TextStyle(color: Color(0xFF9CA3AF)),
+                'Question ${controller.index + 1} of ${quizQuestions.length}',
+                style: const TextStyle(color: AppColors.mutedText),
               ),
               OutlinedButton(
-                onPressed: answered == null ? null : _goNext,
-                child: Text(_currentQuestion == quizQuestions.length - 1 ? 'Finish' : 'Next'),
+                onPressed: answered == null ? null : controller.next,
+                child: Text(controller.isLast ? 'Finish' : 'Next'),
               ),
             ],
           ),

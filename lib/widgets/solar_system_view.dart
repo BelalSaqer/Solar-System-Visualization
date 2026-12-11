@@ -10,6 +10,7 @@ import '../data/planets_data.dart';
 import '../models/planet.dart';
 import '../scene/camera.dart';
 import '../scene/orbits.dart';
+import '../state/home_controller.dart' show CameraRequest;
 
 class _SpaceMission {
   final String name;
@@ -77,23 +78,23 @@ class PlanetHitTarget {
 }
 
 class SolarSystemView extends StatefulWidget {
+  final List<Planet> planets;
   final Planet selectedPlanet;
   final ValueChanged<Planet> onSelectPlanet;
-  final bool autoRotate;
 
-  /// Name of a [Planet] to smoothly pan/zoom the camera to, or null to
-  /// return to the full-system overview. Only applied when [focusToken]
-  /// changes, so the same planet can be re-focused repeatedly.
-  final String? focusPlanetName;
-  final int focusToken;
+  /// Whether the planets move along their orbits.
+  final bool orbiting;
+
+  /// The camera follows the latest request. A new object is a new request.
+  final CameraRequest cameraRequest;
 
   const SolarSystemView({
     super.key,
+    required this.planets,
     required this.selectedPlanet,
     required this.onSelectPlanet,
-    required this.autoRotate,
-    this.focusPlanetName,
-    this.focusToken = 0,
+    required this.orbiting,
+    required this.cameraRequest,
   });
 
   @override
@@ -131,15 +132,15 @@ class _SolarSystemViewState extends State<SolarSystemView> with SingleTickerProv
   void initState() {
     super.initState();
     _loadImages();
-    _applyFocus(widget.focusPlanetName);
+    _applyFocus(widget.cameraRequest.planetName);
     _ticker = createTicker(_onTick)..start();
   }
 
   @override
   void didUpdateWidget(covariant SolarSystemView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.focusToken != oldWidget.focusToken) {
-      _applyFocus(widget.focusPlanetName);
+    if (!identical(widget.cameraRequest, oldWidget.cameraRequest)) {
+      _applyFocus(widget.cameraRequest.planetName);
     }
   }
 
@@ -212,7 +213,7 @@ class _SolarSystemViewState extends State<SolarSystemView> with SingleTickerProv
     if (dt <= 0 || dt >= 1) return;
 
     var changed = false;
-    if (widget.autoRotate) {
+    if (widget.orbiting) {
       _simTime += dt;
       changed = true;
     }
@@ -261,7 +262,6 @@ class _SolarSystemViewState extends State<SolarSystemView> with SingleTickerProv
     }
     if (closest != null) {
       widget.onSelectPlanet(closest.planet);
-      _applyFocus(closest.planet.name);
     }
   }
 

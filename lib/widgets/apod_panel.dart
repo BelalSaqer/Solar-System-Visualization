@@ -2,9 +2,10 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/apod_entry.dart';
-import '../services/apod_service.dart';
+import '../state/apod_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/external_link.dart';
+import 'panel_parts.dart';
 
 /// NASA's image host doesn't send CORS headers, which blocks Flutter Web's
 /// [Image.network] (it needs to fetch raw bytes, unlike a plain `<img>`
@@ -17,72 +18,34 @@ String _displayImageUrl(String originalUrl) {
 }
 
 class ApodPanel extends StatefulWidget {
-  const ApodPanel({super.key});
+  final ApodController controller;
+
+  const ApodPanel({super.key, required this.controller});
 
   @override
   State<ApodPanel> createState() => _ApodPanelState();
 }
 
 class _ApodPanelState extends State<ApodPanel> {
-  late Future<ApodEntry> _future;
-
   @override
   void initState() {
     super.initState();
-    _future = ApodService.fetch();
-  }
-
-  void _retry() {
-    setState(() => _future = ApodService.fetch());
+    widget.controller.open();
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<ApodEntry>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(40),
-              child: CircularProgressIndicator(color: AppColors.primary),
-            ),
-          );
-        }
-        if (snapshot.hasError) {
-          return _ErrorState(onRetry: _retry);
-        }
-        return _ApodContent(entry: snapshot.data!);
-      },
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  final VoidCallback onRetry;
-
-  const _ErrorState({required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.satellite_alt_outlined, color: Color(0xFF9CA3AF), size: 40),
-            const SizedBox(height: 16),
-            const Text(
-              "Couldn't load today's picture — try again.",
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) => switch (widget.controller.state) {
+        ApodLoading() => const Center(child: CircularProgressIndicator()),
+        ApodFailed(:final message) => Center(
+          child: SingleChildScrollView(
+            child: RetryMessage(icon: Icons.satellite_alt_outlined, message: message, onRetry: widget.controller.retry),
+          ),
         ),
-      ),
+        ApodLoaded(:final entry) => _ApodContent(entry: entry),
+      },
     );
   }
 }
@@ -102,7 +65,7 @@ class _ApodContent extends StatelessWidget {
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.primary),
         ),
         const SizedBox(height: 4),
-        Text(entry.date, style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13)),
+        Text(entry.date, style: const TextStyle(color: AppColors.mutedText, fontSize: 13)),
         const SizedBox(height: 16),
         if (entry.mediaType == 'image' && entry.imageUrl.isNotEmpty)
           ClipRRect(
@@ -119,7 +82,7 @@ class _ApodContent extends StatelessWidget {
                 errorBuilder: (context, error, stack) => Container(
                   color: AppColors.surface,
                   alignment: Alignment.center,
-                  child: const Icon(Icons.broken_image_outlined, color: Color(0xFF9CA3AF)),
+                  child: const Icon(Icons.broken_image_outlined, color: AppColors.mutedText),
                 ),
               ),
             ),
@@ -130,7 +93,7 @@ class _ApodContent extends StatelessWidget {
             decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)),
             child: const Text(
               "Today's entry is a video — view it on NASA's site below.",
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+              style: TextStyle(color: AppColors.mutedText),
             ),
           ),
         const SizedBox(height: 16),
@@ -140,10 +103,10 @@ class _ApodContent extends StatelessWidget {
         ),
         if (entry.copyright != null) ...[
           const SizedBox(height: 4),
-          Text('© ${entry.copyright}', style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12)),
+          Text('© ${entry.copyright}', style: const TextStyle(color: AppColors.mutedText, fontSize: 12)),
         ],
         const SizedBox(height: 12),
-        Text(entry.explanation, style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 15, height: 1.5)),
+        Text(entry.explanation, style: const TextStyle(color: AppColors.bodyText, fontSize: 15, height: 1.5)),
         const SizedBox(height: 20),
         OutlinedButton.icon(
           onPressed: () => openExternalUrl(context, entry.nasaUrl),

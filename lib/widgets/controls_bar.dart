@@ -1,26 +1,47 @@
 import 'package:material_ui/material_ui.dart';
 
-class ControlsBar extends StatelessWidget {
-  final bool autoRotate;
-  final VoidCallback onToggleAutoRotate;
+import '../theme/app_theme.dart';
+import 'credits_dialog.dart';
 
-  const ControlsBar({super.key, required this.autoRotate, required this.onToggleAutoRotate});
+/// Pause and credits, above the solar system.
+class ControlsBar extends StatelessWidget {
+  final bool orbiting;
+  final VoidCallback onToggleOrbiting;
+
+  const ControlsBar({super.key, required this.orbiting, required this.onToggleOrbiting});
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton.icon(
-      onPressed: onToggleAutoRotate,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.black.withValues(alpha: 0.5),
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+    final background = Colors.black.withValues(alpha: 0.5);
+    final side = BorderSide(color: Colors.white.withValues(alpha: 0.15));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        ElevatedButton.icon(
+          onPressed: onToggleOrbiting,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: background,
+            foregroundColor: AppColors.text,
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: side),
+          ),
+          icon: Icon(orbiting ? Icons.pause : Icons.play_arrow),
+          label: Text(orbiting ? 'Pause' : 'Play'),
         ),
-      ),
-      icon: Icon(autoRotate ? Icons.pause : Icons.play_arrow),
-      label: Text(autoRotate ? 'Pause Rotation' : 'Start Rotation'),
+        IconButton(
+          onPressed: () => showCredits(context),
+          tooltip: 'About and credits',
+          style: IconButton.styleFrom(
+            backgroundColor: background,
+            foregroundColor: AppColors.text,
+            fixedSize: const Size.square(48),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: side),
+          ),
+          icon: const Icon(Icons.info_outline),
+        ),
+      ],
     );
   }
 }

@@ -88,7 +88,7 @@ class _TimelineEntry extends StatelessWidget {
                     children: [
                       Text(
                         event.date,
-                        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13, fontWeight: FontWeight.w500),
+                        style: const TextStyle(color: AppColors.mutedText, fontSize: 13, fontWeight: FontWeight.w500),
                       ),
                       const SizedBox(height: 4),
                       Wrap(
@@ -112,7 +112,7 @@ class _TimelineEntry extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         event.description,
-                        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13, height: 1.4),
+                        style: const TextStyle(color: AppColors.mutedText, fontSize: 13, height: 1.4),
                       ),
                     ],
                   ),

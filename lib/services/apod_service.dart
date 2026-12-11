@@ -4,13 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/apod_entry.dart';
+import 'service_exception.dart';
 
-class ApodServiceException implements Exception {
-  final String message;
-  ApodServiceException(this.message);
-
-  @override
-  String toString() => message;
+abstract interface class ApodService {
+  /// Returns the latest entry, or throws a [ServiceException].
+  Future<ApodEntry> fetchLatest();
 }
 
 const nasaDemoKey = 'DEMO_KEY';
@@ -30,7 +28,11 @@ String resolveNasaApiKey(String raw) {
 /// warning at startup. If the personal key is rejected or rate-limited,
 /// retries once with `DEMO_KEY`. The result is cached in memory per calendar
 /// day so reopening this panel doesn't re-fetch needlessly.
-class ApodService {
+class NasaApodService implements ApodService {
+  final http.Client _client;
+
+  NasaApodService(this._client);
+
   static const _demoKey = nasaDemoKey;
   static final _apiKey = resolveNasaApiKey(const String.fromEnvironment('NASA_API_KEY'));
 
@@ -48,18 +50,11 @@ class ApodService {
     );
   }
 
-  static ApodEntry? _cached;
-  static String? _cachedForDate;
+  Future<http.Response> _get(String key) =>
+      _client.get(Uri.https('api.nasa.gov', '/planetary/apod', {'api_key': key})).timeout(const Duration(seconds: 12));
 
-  static Future<http.Response> _get(String key) =>
-      http.get(Uri.https('api.nasa.gov', '/planetary/apod', {'api_key': key})).timeout(const Duration(seconds: 12));
-
-  static Future<ApodEntry> fetch() async {
-    final today = DateTime.now().toIso8601String().substring(0, 10);
-    if (_cached != null && _cachedForDate == today) {
-      return _cached!;
-    }
-
+  @override
+  Future<ApodEntry> fetchLatest() async {
     var response = await _get(_apiKey);
     // NASA's API occasionally returns a one-off 5xx; a single retry clears it.
     if (response.statusCode >= 500) {
@@ -70,22 +65,19 @@ class ApodService {
     }
 
     if (response.statusCode == 429) {
-      throw ApodServiceException('NASA\'s demo API is rate-limited right now — try again in a bit.');
+      throw const ServiceException('NASA\'s demo API is rate-limited right now — try again in a bit.');
     }
     if (response.statusCode != 200) {
-      throw ApodServiceException('Failed to load (HTTP ${response.statusCode}).');
+      throw ServiceException('Failed to load (HTTP ${response.statusCode}).');
     }
 
     Map<String, dynamic> json;
     try {
       json = jsonDecode(response.body) as Map<String, dynamic>;
     } catch (_) {
-      throw ApodServiceException("NASA's response couldn't be read.");
+      throw const ServiceException("NASA's response couldn't be read.");
     }
 
-    final entry = ApodEntry.fromJson(json);
-    _cached = entry;
-    _cachedForDate = today;
-    return entry;
+    return ApodEntry.fromJson(json);
   }
 }

@@ -1,0 +1,39 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// What the app remembers between visits.
+abstract interface class PreferencesStore {
+  Future<int?> loadBestScore();
+
+  /// Keeps [score] if it beats the stored best, and returns the best.
+  Future<int> recordScore(int score);
+
+  Future<String?> loadLastPlanet();
+
+  Future<void> saveLastPlanet(String planetName);
+}
+
+class DevicePreferencesStore implements PreferencesStore {
+  // Changing these names would lose what current visitors have stored.
+  static const _bestScoreKey = 'best_quiz_score';
+  static const _lastPlanetKey = 'last_selected_planet';
+
+  @override
+  Future<int?> loadBestScore() async => (await SharedPreferences.getInstance()).getInt(_bestScoreKey);
+
+  @override
+  Future<int> recordScore(int score) async {
+    final preferences = await SharedPreferences.getInstance();
+    final best = preferences.getInt(_bestScoreKey);
+    if (best != null && best >= score) return best;
+    await preferences.setInt(_bestScoreKey, score);
+    return score;
+  }
+
+  @override
+  Future<String?> loadLastPlanet() async => (await SharedPreferences.getInstance()).getString(_lastPlanetKey);
+
+  @override
+  Future<void> saveLastPlanet(String planetName) async {
+    await (await SharedPreferences.getInstance()).setString(_lastPlanetKey, planetName);
+  }
+}

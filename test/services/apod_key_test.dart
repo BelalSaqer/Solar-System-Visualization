@@ -22,7 +22,7 @@ void main() {
   });
 
   test('tests run without NASA_API_KEY, so the service reports DEMO_KEY', () {
-    expect(ApodService.usingDemoKey, isTrue);
+    expect(NasaApodService.usingDemoKey, isTrue);
   });
 
   test('warnIfUsingDemoKey logs a warning when the key is missing', () {
@@ -31,7 +31,7 @@ void main() {
     debugPrint = (message, {wrapWidth}) => logged.add(message);
     addTearDown(() => debugPrint = original);
 
-    ApodService.warnIfUsingDemoKey();
+    NasaApodService.warnIfUsingDemoKey();
 
     expect(logged, hasLength(1));
     expect(logged.single, contains('NASA_API_KEY was not provided'));

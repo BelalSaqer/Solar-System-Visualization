@@ -46,7 +46,7 @@ class PlanetInfoPanel extends StatelessWidget {
               ?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 12),
-        Text(planet.description, style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 16, height: 1.5)),
+        Text(planet.description, style: const TextStyle(color: AppColors.bodyText, fontSize: 16, height: 1.5)),
         const Divider(height: 40, color: Colors.white24),
         Text(
           'Fun Facts',
@@ -60,9 +60,9 @@ class PlanetInfoPanel extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('•  ', style: TextStyle(color: Color(0xFFD1D5DB), fontSize: 16)),
+                const Text('•  ', style: TextStyle(color: AppColors.bodyText, fontSize: 16)),
                 Expanded(
-                  child: Text(fact, style: const TextStyle(color: Color(0xFFD1D5DB), fontSize: 16, height: 1.4)),
+                  child: Text(fact, style: const TextStyle(color: AppColors.bodyText, fontSize: 16, height: 1.4)),
                 ),
               ],
             ),
@@ -96,7 +96,7 @@ class _Fact extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(label, style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13)),
+        Text(label, style: const TextStyle(color: AppColors.mutedText, fontSize: 13)),
         const SizedBox(height: 4),
         Text(value, style: const TextStyle(color: Colors.white, fontSize: 16)),
       ],
