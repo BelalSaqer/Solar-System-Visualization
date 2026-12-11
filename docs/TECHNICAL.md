@@ -96,7 +96,7 @@ comes from the Worker, which never passes on internal details.
 ## The chat Worker
 
 Described in [worker/README.md](../worker/README.md): request format, limits, models, deployment. In short: no API key, a
-Durable Object counts 20 messages an hour per visitor and 300 a day in total, and a fallback model answers if the main one is
+Durable Object counts 20 messages an hour and 40 a day per visitor and 300 a day in total, and a fallback model answers if the main one is
 retired or unavailable.
 
 ## Security and privacy
@@ -145,6 +145,14 @@ flutter test --tags golden                     # on Windows
 flutter test --coverage; dart run tool/coverage.dart
 cd worker; npm ci; npm test
 ```
+
+On 11 December 2026: 249 tests and 8 golden pictures for the app, 62 for the Worker and 9 for the live check, all passing.
+Line coverage of `lib/` is 93.3 % of 1,735 lines; the data files hold no code to run and are checked by `test/data`.
+
+The final web build was also used by a script that acts like a person (`tap` only on buttons fully on screen, real drags,
+pinches and the mouse wheel, a screenshot after each step) at 390 × 844, 844 × 390 and 1440 × 900: turning and zooming,
+a planet, the timeline, the whole quiz, the picture of the day, one chat message to the live Worker, and the picture of
+the day with NASA blocked, then reachable again.
 
 The Android build and the Worker's model calls are not covered by automated tests on real hardware or a real account.
 
