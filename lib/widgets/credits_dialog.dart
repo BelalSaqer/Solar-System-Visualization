@@ -30,7 +30,7 @@ Future<void> showCredits(BuildContext context) => showDialog<void>(
         Text('Sizes, distances and speeds are not to scale: at true scale most planets would be too small to see.'),
         SizedBox(height: 12),
         Text(
-          'Sun, planet, Moon and asteroid images: Solar System Scope, CC BY 4.0. '
+          'Sun, planet, Moon and asteroid images: Solar System Scope, CC BY 4.0, resized. '
           'The surfaces of Pluto and the asteroids are invented.',
         ),
         SizedBox(height: 12),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
 import '../models/planet.dart';
+import 'display_scale.dart';
 
 /// Angle of [planet] on its orbit, in radians, after [simTime] seconds.
 double orbitAngleFor(Planet planet, double simTime) =>
@@ -14,13 +15,17 @@ Planet? findPlanetByName(String? name, List<Planet> planets) {
   return null;
 }
 
-/// World position of [planet], rotated with the camera by [viewRotation]. The Sun is the origin.
-Offset planetWorldPosition(Planet planet, double simTime, double viewRotation) =>
-    Offset.fromDirection(orbitAngleFor(planet, simTime) + viewRotation, planet.distanceFromSun);
+/// Where [planet] is drawn in the plane of the orbits, after [simTime] seconds.
+Offset planetPosition(Planet planet, double simTime) =>
+    Offset.fromDirection(orbitAngleFor(planet, simTime), displayOrbitRadius(planet.distanceFromSun));
 
-/// World position of one of [planet]'s moons, in the same frame as [planetWorldPosition].
-Offset moonWorldPosition(Planet planet, int moonIndex, double simTime, double viewRotation) {
-  final moon = planet.moons[moonIndex];
-  final angle = simTime * (planet.orbitSpeed * 5 + 0.2) + 2 * math.pi * moonIndex / planet.moons.length;
-  return planetWorldPosition(planet, simTime, viewRotation) + Offset.fromDirection(angle + viewRotation, moon.distance);
-}
+/// Angle of a moon on its orbit around [planet].
+double moonAngle(Planet planet, int moonIndex, double simTime) =>
+    simTime * (planet.orbitSpeed * 5 + 0.2) + 2 * math.pi * moonIndex / planet.moons.length;
+
+/// Where a moon is, seen from the middle of [planet]. It is measured in radii of
+/// the planet as drawn, so the moon never ends up inside it.
+Offset moonPosition(Planet planet, int moonIndex, double simTime) => Offset.fromDirection(
+  moonAngle(planet, moonIndex, simTime),
+  planet.moons[moonIndex].distance / planet.size * displayBodyRadius(planet.size),
+);

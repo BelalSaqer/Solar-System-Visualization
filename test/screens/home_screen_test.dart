@@ -32,6 +32,7 @@ void main() {
           expect(button(label).hitTestable(), findsOneWidget, reason: label);
         }
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         handle.dispose();
       });
     }

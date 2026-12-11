@@ -151,19 +151,14 @@ class _HomeScreenState extends State<HomeScreen> {
           return Stack(
             children: [
               Positioned.fill(
-                // The padding tells the scene which edges are covered. On a short
-                // screen the controls only take a corner.
-                child: MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    padding: isShort ? padding : padding.copyWith(top: padding.top + gap + ControlsBar.height),
-                  ),
-                  child: SolarSystemView(
-                    planets: planets,
-                    selectedPlanet: _home.selectedPlanet,
-                    onSelectPlanet: _home.selectPlanet,
-                    orbiting: _home.orbiting,
-                    cameraRequest: _home.cameraRequest,
-                  ),
+                child: SolarSystemView(
+                  planets: planets,
+                  selectedPlanet: _home.selectedPlanet,
+                  onSelectPlanet: _home.selectPlanet,
+                  orbiting: _home.orbiting,
+                  cameraRequest: _home.cameraRequest,
+                  // On a short screen the controls only take a corner.
+                  obscured: isShort ? padding : padding.copyWith(top: padding.top + gap + ControlsBar.height),
                 ),
               ),
               Positioned.fill(
