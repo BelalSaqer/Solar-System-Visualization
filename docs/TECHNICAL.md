@@ -36,10 +36,10 @@ flowchart TD
 | `models` | Plain data classes | Anything else |
 | `data` | Planets, quiz, timeline | Anything but the models |
 | `scene` | Where things are: camera, orbits, lighting, globes, hit testing | Canvas, widgets |
-| `render` | Painters and texture loading | State, services |
+| `render` | Painters and texture loading. Takes the Sun and asteroid texture names from `data` | State, services |
 | `services` | `ApodService`, `ChatService`, `PreferencesStore`: an interface and its implementation | Widgets, state |
 | `state` | One controller each for the home screen, quiz, chat and picture of the day | Widgets |
-| `widgets`, `screens` | What the user sees | Widgets don't use services |
+| `widgets`, `screens` | What the user sees. The timeline panel reads its events from `data` | Widgets don't use services |
 | `theme`, `utils` | Colors, layout limits, small helpers | |
 
 `tool/check_layers.dart` fails CI when an import breaks these rules.
@@ -121,7 +121,7 @@ There are no accounts, cookies or analytics. The best score and last planet stay
 
 | Platform | State |
 |---|---|
-| Web | Built and deployed. Checked by hand in Chrome at three sizes |
+| Web | Release build made in CI and locally; `tool/release.ps1` puts it on Firebase Hosting. Checked by hand in Chrome at three sizes |
 | Windows | Release build made in CI and locally, started by hand |
 | Android | Debug build made in CI, debug and release builds locally. Not tried on a device |
 | iOS, macOS, Linux | The project files are there, but **nothing has been built or checked** |
