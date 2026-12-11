@@ -37,13 +37,17 @@ class ApodController extends Controller {
   bool _fetching = false;
   DateTime? _loadedAt;
 
-  /// Called when the panel is shown. Fetches once a day, and again after a failure.
+  /// Called when the panel is shown. Fetches again after a failure, and when there
+  /// may be a newer picture: NASA changes it at midnight in Washington, so in Europe
+  /// or Asia the day can be hours old before its picture is there.
   void open() {
-    final now = _now();
-    final loadedAt = _loadedAt;
-    final loadedToday =
-        loadedAt != null && loadedAt.year == now.year && loadedAt.month == now.month && loadedAt.day == now.day;
-    if (!loadedToday) retry();
+    if (_state case ApodLoaded(:final entry)) {
+      final now = _now();
+      final isTodays = !entry.date.isBefore(DateTime(now.year, now.month, now.day));
+      final checkedRecently = now.difference(_loadedAt!) < const Duration(hours: 1);
+      if (isTodays || checkedRecently) return;
+    }
+    retry();
   }
 
   Future<void> retry() async {
