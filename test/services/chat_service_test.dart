@@ -55,7 +55,9 @@ void main() {
           },
         )
         .ignore();
-    await tester.pump(const Duration(seconds: 31));
+    await tester.pump(const Duration(seconds: 44));
+    expect(error, isNull, reason: 'the Worker may need two models');
+    await tester.pump(const Duration(seconds: 2));
     expect(error, isA<ServiceException>());
     await tester.pump(const Duration(minutes: 5));
   });

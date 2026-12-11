@@ -104,7 +104,7 @@ void main() {
       await showChat(tester, WorkerChatService(client));
 
       await ask(tester, 'Hello?');
-      await tester.pump(const Duration(seconds: 31));
+      await tester.pump(const Duration(seconds: 46));
       expect(find.textContaining(message), findsOneWidget);
       expect(find.text('Hello?'), findsOneWidget);
 

@@ -17,7 +17,8 @@ class WorkerChatService implements ChatService {
     'CHAT_ENDPOINT',
     defaultValue: 'https://solar-system-chat.belalsaqer.workers.dev',
   );
-  static const _timeout = Duration(seconds: 30);
+  /// Long enough for the Worker to try its main model and then the fallback.
+  static const _timeout = Duration(seconds: 45);
 
   final http.Client _client;
   final Uri _endpoint;
