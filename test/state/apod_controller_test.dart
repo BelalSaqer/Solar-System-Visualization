@@ -6,7 +6,12 @@ import 'package:solar_system_flutter/state/apod_controller.dart';
 import '../support/fakes.dart';
 
 void main() {
-  final entry = ApodEntry.fromJson(const {'title': 'A nebula', 'date': '2026-12-11'});
+  final entry = ApodEntry(
+    title: 'A nebula',
+    date: DateTime(2026, 12, 11),
+    explanation: 'Gas and dust.',
+    pageUrl: 'https://science.nasa.gov/',
+  );
   late FakeApodService service;
   late ApodController apod;
   var now = DateTime(2026, 12, 11, 22);

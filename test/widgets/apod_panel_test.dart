@@ -1,0 +1,269 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:solar_system_flutter/models/apod_entry.dart';
+import 'package:solar_system_flutter/services/service_exception.dart';
+import 'package:solar_system_flutter/state/apod_controller.dart';
+import 'package:solar_system_flutter/theme/app_theme.dart';
+import 'package:solar_system_flutter/widgets/apod_panel.dart';
+
+import '../support/fakes.dart';
+
+const _image = 'https://assets.science.nasa.gov/content/dam/science/galaxy.jpg';
+const _smallImage = 'https://assets.science.nasa.gov/dynamicimage/assets/science/galaxy.jpg?w=1200';
+const _brokenNote = 'The picture could not be loaded.\n\nIt shows: Two galaxies are merging.';
+
+ApodEntry _entry({bool isVideo = false, String? imageUrl = _image}) => ApodEntry(
+  title: 'Galaxies in the Furnace',
+  date: DateTime(2026, 12, 11),
+  explanation: 'Two galaxies collide.\n\n${'A long explanation follows. ' * 40}',
+  pageUrl: 'https://science.nasa.gov/image-article/galaxies/',
+  imageUrl: imageUrl,
+  alt: 'Two galaxies are merging.',
+  credit: 'NASA, STScI',
+  isVideo: isVideo,
+);
+
+void main() {
+  late FakeApodService service;
+
+  /// Shows the panel and waits for the entry and its picture. Only the addresses in
+  /// [images] have a picture. Returns the addresses that were asked for.
+  Future<List<String>> showPanel(
+    WidgetTester tester, {
+    Set<String> images = const {_smallImage},
+    bool picturesNeverArrive = false,
+    Size size = const Size(390, 844),
+    double textScale = 1,
+    ScrollController? scrollController,
+  }) async {
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = ApodController(service, now: () => DateTime(2026, 12, 11, 12));
+    addTearDown(controller.dispose);
+
+    final requested = <String>[];
+    imageCache.clear();
+    debugNetworkImageHttpClientProvider = () => _ImageClient((url) {
+      requested.add(url);
+      if (picturesNeverArrive) return Completer<bool>().future;
+      return Future.value(images.contains(url));
+    });
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ApodPanel(controller: controller, scrollController: scrollController),
+          ),
+        ),
+      );
+      await _settle(tester);
+    } finally {
+      debugNetworkImageHttpClientProvider = null;
+    }
+    return requested;
+  }
+
+  testWidgets('shows progress while the entry loads', (tester) async {
+    final answer = Completer<ApodEntry>();
+    service = FakeApodService(() => answer.future);
+    await showPanel(tester);
+    expect(find.bySemanticsLabel("Loading today's picture"), findsOneWidget);
+
+    answer.complete(_entry(imageUrl: null));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Galaxies in the Furnace'), findsOneWidget);
+  });
+
+  testWidgets('shows the small picture with its description, credit, date and link', (tester) async {
+    service = FakeApodService(_entry);
+    final requested = await showPanel(tester);
+
+    expect(requested, [_smallImage]);
+    expect(find.bySemanticsLabel('Two galaxies are merging.'), findsOneWidget);
+    expect(find.text('11 December 2026'), findsOneWidget);
+    expect(find.text('Credit: NASA, STScI'), findsOneWidget);
+    expect(find.textContaining('is a video'), findsNothing);
+
+    final button = find.widgetWithText(OutlinedButton, "View on NASA's site");
+    await tester.scrollUntilVisible(button, 200);
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('shows the text and progress while the picture loads', (tester) async {
+    service = FakeApodService(_entry);
+    await showPanel(tester, picturesNeverArrive: true);
+    expect(find.bySemanticsLabel('Loading the picture'), findsOneWidget);
+    expect(find.text('Galaxies in the Furnace'), findsOneWidget);
+  });
+
+  testWidgets('uses the full picture when the small one fails', (tester) async {
+    service = FakeApodService(_entry);
+    final requested = await showPanel(tester, images: {_image});
+    expect(requested, [_smallImage, _image]);
+    expect(find.bySemanticsLabel('Two galaxies are merging.'), findsOneWidget);
+    expect(find.text(_brokenNote), findsNothing);
+  });
+
+  testWidgets('a picture that fails to load does not hide the text', (tester) async {
+    service = FakeApodService(_entry);
+    final requested = await showPanel(tester, images: {});
+    expect(requested, [_smallImage, _image]);
+    expect(find.text(_brokenNote), findsOneWidget);
+    expect(find.text('Galaxies in the Furnace'), findsOneWidget);
+    expect(find.textContaining('Two galaxies collide.'), findsOneWidget);
+  });
+
+  testWidgets('an entry without a picture still shows its text', (tester) async {
+    service = FakeApodService(() => _entry(imageUrl: null));
+    await showPanel(tester);
+    expect(find.text('There is no picture to show here today.'), findsOneWidget);
+    expect(find.textContaining('Two galaxies collide.'), findsOneWidget);
+  });
+
+  testWidgets('a video shows its still picture, says so and links to it', (tester) async {
+    service = FakeApodService(() => _entry(isVideo: true));
+    await showPanel(tester);
+    expect(find.bySemanticsLabel('Two galaxies are merging.'), findsOneWidget);
+    expect(find.text("Today's entry is a video: watch it on NASA's site."), findsOneWidget);
+    expect(find.text("View on NASA's site"), findsOneWidget);
+  });
+
+  testWidgets('a video without a still picture says only that it is a video', (tester) async {
+    service = FakeApodService(() => _entry(isVideo: true, imageUrl: null));
+    await showPanel(tester);
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('There is no picture to show here today.'), findsNothing);
+    expect(find.text("Today's entry is a video: watch it on NASA's site."), findsOneWidget);
+  });
+
+  // The service has a test for each of its messages; the panel shows any of them.
+  for (final message in [
+    "Could not reach NASA's site. Check your connection and try again.",
+    "NASA's site took too long to answer. Please try again.",
+    'NASA is getting too many requests right now. Please try again in a few minutes.',
+    "NASA's site has a problem right now. Please try again later.",
+    "NASA's answer could not be read. Please try again later.",
+    'NASA has no picture of the day right now. Please try again later.',
+  ]) {
+    testWidgets('after "$message", Retry recovers', (tester) async {
+      service = FakeApodService(() => throw ServiceException(message));
+      await showPanel(tester);
+      expect(find.text(message), findsOneWidget);
+
+      service.onFetch = () => _entry(imageUrl: null);
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Galaxies in the Furnace'), findsOneWidget);
+      expect(find.text(message), findsNothing);
+    });
+  }
+
+  testWidgets('scrolls with the controller it is given', (tester) async {
+    service = FakeApodService(_entry);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await showPanel(tester, scrollController: scroll);
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pump();
+    expect(find.text("View on NASA's site"), findsOneWidget);
+  });
+
+  // An overflow fails the test by itself.
+  for (final size in const [Size(390, 844), Size(844, 390)]) {
+    for (final isVideo in [false, true]) {
+      for (final images in const [
+        {_smallImage},
+        <String>{},
+      ]) {
+        testWidgets('fits $size with large text (video: $isVideo, pictures: ${images.length})', (tester) async {
+          service = FakeApodService(() => _entry(isVideo: isVideo));
+          await showPanel(tester, size: size, textScale: 2, images: images);
+          final last = isVideo ? find.textContaining('Two galaxies collide.') : find.text("View on NASA's site");
+          await tester.scrollUntilVisible(last, 200);
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, -5000));
+          await tester.pump();
+        });
+      }
+    }
+  }
+}
+
+/// Lets pictures load and decode, which happens outside the test's fake clock.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+}
+
+/// Answers with a one-pixel picture, or with 404 when [hasImage] answers false.
+class _ImageClient implements HttpClient {
+  final Future<bool> Function(String url) hasImage;
+
+  _ImageClient(this.hasImage);
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _ImageRequest(await hasImage(url.toString()));
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => null;
+}
+
+class _ImageRequest implements HttpClientRequest {
+  final bool found;
+
+  _ImageRequest(this.found);
+
+  @override
+  Future<HttpClientResponse> close() async => _ImageResponse(found);
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => null;
+}
+
+class _ImageResponse extends Stream<List<int>> implements HttpClientResponse {
+  static final Uint8List _pixel = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  );
+
+  final bool found;
+
+  _ImageResponse(this.found);
+
+  @override
+  int get statusCode => found ? HttpStatus.ok : HttpStatus.notFound;
+
+  @override
+  int get contentLength => found ? _pixel.length : 0;
+
+  @override
+  HttpClientResponseCompressionState get compressionState => HttpClientResponseCompressionState.notCompressed;
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int>)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    final bytes = found ? Stream<List<int>>.value(_pixel) : const Stream<List<int>>.empty();
+    return bytes.listen(onData, onError: onError, onDone: onDone, cancelOnError: cancelOnError);
+  }
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => null;
+}
