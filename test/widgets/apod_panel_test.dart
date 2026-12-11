@@ -4,8 +4,12 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_system_flutter/models/apod_entry.dart';
+import 'package:solar_system_flutter/services/apod_service.dart';
+import 'package:solar_system_flutter/services/saved_apod_service.dart';
 import 'package:solar_system_flutter/services/service_exception.dart';
 import 'package:solar_system_flutter/state/apod_controller.dart';
 import 'package:solar_system_flutter/theme/app_theme.dart';
@@ -30,6 +34,8 @@ ApodEntry _entry({bool isVideo = false, String? imageUrl = _image}) => ApodEntry
 
 void main() {
   late FakeApodService service;
+  late ApodService saved;
+  setUp(() => saved = FakeApodService.failing());
 
   /// Shows the panel and waits for the entry and its picture. Only the addresses in
   /// [images] have a picture. Returns the addresses that were asked for.
@@ -45,7 +51,7 @@ void main() {
       ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final controller = ApodController(service, now: () => DateTime(2026, 12, 11, 12));
+    final controller = ApodController(service, saved: saved, now: () => DateTime(2026, 12, 11, 12));
     addTearDown(controller.dispose);
 
     final requested = <String>[];
@@ -149,7 +155,57 @@ void main() {
     expect(find.text("Today's entry is a video: watch it on NASA's site."), findsOneWidget);
   });
 
-  // The service has a test for each of its messages; the panel shows any of them.
+  group('the saved entry', () {
+    const note = "Showing a saved picture; NASA's service is unavailable";
+    final failures = <String, http.Response Function()>{
+      'NASA is offline': () => throw http.ClientException('Connection refused'),
+      'NASA has a server error': () => http.Response('', 503),
+      'NASA sends bad data': () => http.Response('<html>', 200),
+    };
+
+    for (final MapEntry(key: name, value: answer) in failures.entries) {
+      testWidgets('is shown when $name, with a note and its own date', (tester) async {
+        final nasa = NasaApodService(MockClient((_) async => answer()));
+        service = FakeApodService(nasa.fetchLatest);
+        saved = const SavedApodService();
+        await showPanel(tester);
+
+        expect(find.text(note), findsOneWidget);
+        expect(find.text('5 September 2026'), findsOneWidget);
+        expect(find.text("Chasing the Moon's Shadow"), findsOneWidget);
+        expect(find.text('Credit: NASA'), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('A total solar eclipse')), findsOneWidget);
+      });
+    }
+
+    testWidgets('makes room for the live one after Retry', (tester) async {
+      service = FakeApodService.failing();
+      saved = FakeApodService(() => _entry(imageUrl: null));
+      await showPanel(tester);
+      expect(find.text(note), findsOneWidget);
+
+      final answer = Completer<ApodEntry>();
+      service.onFetch = () => answer.future;
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      expect(find.text('Trying again…'), findsOneWidget);
+
+      answer.complete(_entry(imageUrl: null));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(note), findsNothing);
+      expect(find.text('Galaxies in the Furnace'), findsOneWidget);
+    });
+
+    testWidgets('fits a phone with large text', (tester) async {
+      service = FakeApodService.failing();
+      saved = FakeApodService(() => _entry(imageUrl: null));
+      await showPanel(tester, textScale: 2);
+      expect(find.text('Retry'), findsOneWidget);
+    });
+  });
+
+  // Without the saved entry. The service has a test for each of its messages; the panel shows any of them.
   for (final message in [
     "Could not reach NASA's site. Check your connection and try again.",
     "NASA's site took too long to answer. Please try again.",

@@ -38,6 +38,11 @@ class _ApodPanelState extends State<ApodPanel> {
           ),
         ),
         ApodLoaded(:final entry) => _ApodContent(entry: entry, scrollController: widget.scrollController),
+        ApodSaved(:final entry, :final retrying) => _ApodContent(
+          entry: entry,
+          scrollController: widget.scrollController,
+          notice: _SavedNotice(retrying: retrying, onRetry: widget.controller.retry),
+        ),
       },
     );
   }
@@ -46,8 +51,9 @@ class _ApodPanelState extends State<ApodPanel> {
 class _ApodContent extends StatelessWidget {
   final ApodEntry entry;
   final ScrollController? scrollController;
+  final Widget? notice;
 
-  const _ApodContent({required this.entry, required this.scrollController});
+  const _ApodContent({required this.entry, required this.scrollController, this.notice});
 
   @override
   Widget build(BuildContext context) {
@@ -59,12 +65,13 @@ class _ApodContent extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
       children: [
         const PanelTitle('Astronomy Picture of the Day'),
+        if (notice case final notice?) ...[const SizedBox(height: 12), notice, const SizedBox(height: 12)],
         const SizedBox(height: 4),
         Text(readableDate(entry.date), style: small),
         const SizedBox(height: 16),
-        if (entry.imageUrl != null)
+        if (entry.imageUrl != null || entry.imageAsset != null)
           // A new entry must not show the old picture while its own loads.
-          _Picture(key: ValueKey(entry.imageUrl), entry: entry)
+          _Picture(key: ValueKey(entry.imageAsset ?? entry.imageUrl), entry: entry)
         else if (!entry.isVideo)
           const _Notice(icon: Icons.image_not_supported_outlined, text: 'There is no picture to show here today.'),
         if (entry.isVideo) ...[
@@ -99,17 +106,19 @@ class _Picture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (entry.imageAsset case final asset?) return _image(context, AssetImage(asset));
+
+    // The full picture can be over 10,000 pixels wide. Decoding all of it could use up a phone's memory.
+    ImageProvider<Object> from(String url) => ResizeImage(NetworkImage(url), width: 1200);
     final small = entry.smallImageUrl;
-    final full = entry.imageUrl!;
-    return small == null ? _image(context, full) : _image(context, small, fallback: full);
+    final full = from(entry.imageUrl!);
+    return small == null ? _image(context, full) : _image(context, from(small), fallback: full);
   }
 
-  Widget _image(BuildContext context, String url, {String? fallback}) {
-    return Image.network(
-      url,
+  Widget _image(BuildContext context, ImageProvider<Object> image, {ImageProvider<Object>? fallback}) {
+    return Image(
+      image: image,
       fit: BoxFit.contain,
-      // The full picture can be over 10,000 pixels wide. Decoding all of it could use up a phone's memory.
-      cacheWidth: 1200,
       semanticLabel: entry.alt.isEmpty ? entry.title : entry.alt,
       // The same space while loading and after, so the text below doesn't jump.
       frameBuilder: (context, child, frame, _) => Center(
@@ -130,6 +139,36 @@ class _Picture extends StatelessWidget {
           text: ['The picture could not be loaded.', if (entry.alt.isNotEmpty) 'It shows: ${entry.alt}'].join('\n\n'),
         );
       },
+    );
+  }
+}
+
+/// Says that this is not today's entry, and offers to ask NASA again.
+class _SavedNotice extends StatelessWidget {
+  final bool retrying;
+  final VoidCallback onRetry;
+
+  const _SavedNotice({required this.retrying, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: const _Notice(
+            icon: Icons.satellite_alt_outlined,
+            text: "Showing a saved picture; NASA's service is unavailable",
+          ),
+        ),
+        OutlinedButton(
+          onPressed: retrying ? null : onRetry,
+          style: OutlinedButton.styleFrom(minimumSize: const Size(88, 48)),
+          child: Text(retrying ? 'Trying again…' : 'Retry'),
+        ),
+      ],
     );
   }
 }

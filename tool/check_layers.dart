@@ -28,7 +28,7 @@ const _allowed = <String, Set<String>>{
   'data': {'models'},
   'scene': {'models', 'scene'},
   'render': {'models', 'scene', 'render', 'data', 'theme', _material, _flutter},
-  'services': {'models', 'services', 'package:http/', 'package:shared_preferences/'},
+  'services': {'models', 'services', 'package:http/', 'package:shared_preferences/', 'package:flutter/services.dart'},
   'state': {'models', 'scene', 'services', 'state', 'package:flutter/foundation.dart'},
   'theme': {_material},
   'utils': {'utils', _material, 'package:url_launcher/'},

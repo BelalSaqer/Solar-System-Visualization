@@ -34,7 +34,10 @@ Future<void> showCredits(BuildContext context) => showDialog<void>(
           'The surfaces of Pluto and the asteroids are invented.',
         ),
         SizedBox(height: 12),
-        Text('Picture of the day: NASA, and the people credited with each picture.'),
+        Text(
+          'Picture of the day: NASA, and the people credited with each picture. '
+          'The picture shown when NASA is unavailable: "Chasing the Moon\'s Shadow", NASA.',
+        ),
       ],
     ),
     actions: [

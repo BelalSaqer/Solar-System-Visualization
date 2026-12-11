@@ -5,6 +5,7 @@ import 'package:solar_system_flutter/models/chat_turn.dart';
 import 'package:solar_system_flutter/services/apod_service.dart';
 import 'package:solar_system_flutter/services/chat_service.dart';
 import 'package:solar_system_flutter/services/preferences_store.dart';
+import 'package:solar_system_flutter/services/service_exception.dart';
 
 class FakePreferences implements PreferencesStore {
   int? bestScore;
@@ -73,6 +74,8 @@ class FakeApodService implements ApodService {
   int fetches = 0;
 
   FakeApodService(this.onFetch);
+
+  FakeApodService.failing([String message = 'NASA is down.']) : onFetch = (() => throw ServiceException(message));
 
   @override
   Future<ApodEntry> fetchLatest() async {

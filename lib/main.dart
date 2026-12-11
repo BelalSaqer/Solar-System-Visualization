@@ -5,6 +5,7 @@ import 'screens/home_screen.dart';
 import 'services/apod_service.dart';
 import 'services/chat_service.dart';
 import 'services/preferences_store.dart';
+import 'services/saved_apod_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/credits_dialog.dart';
 
@@ -14,6 +15,7 @@ void main() {
   runApp(
     SolarSystemApp(
       apodService: NasaApodService(client),
+      savedApodService: const SavedApodService(),
       chatService: WorkerChatService(client),
       preferences: DevicePreferencesStore(),
     ),
@@ -22,10 +24,17 @@ void main() {
 
 class SolarSystemApp extends StatelessWidget {
   final ApodService apodService;
+  final ApodService savedApodService;
   final ChatService chatService;
   final PreferencesStore preferences;
 
-  const SolarSystemApp({super.key, required this.apodService, required this.chatService, required this.preferences});
+  const SolarSystemApp({
+    super.key,
+    required this.apodService,
+    required this.savedApodService,
+    required this.chatService,
+    required this.preferences,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +42,12 @@ class SolarSystemApp extends StatelessWidget {
       title: 'Solar System Visualization',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      home: HomeScreen(apodService: apodService, chatService: chatService, preferences: preferences),
+      home: HomeScreen(
+        apodService: apodService,
+        savedApodService: savedApodService,
+        chatService: chatService,
+        preferences: preferences,
+      ),
     );
   }
 }

@@ -9,14 +9,17 @@ void main() {
   ApodEntry entryOf(DateTime date, [String title = 'A nebula']) =>
       ApodEntry(title: title, date: date, explanation: 'Gas and dust.', pageUrl: 'https://science.nasa.gov/');
   final entry = entryOf(DateTime(2026, 12, 11));
+  final savedEntry = entryOf(DateTime(2026, 9, 5), 'An eclipse');
   late FakeApodService service;
+  late FakeApodService saved;
   late ApodController apod;
   var now = DateTime(2026, 12, 11, 22);
 
   setUp(() {
     now = DateTime(2026, 12, 11, 22);
     service = FakeApodService(() => entry);
-    apod = ApodController(service, now: () => now);
+    saved = FakeApodService(() => savedEntry);
+    apod = ApodController(service, saved: saved, now: () => now);
   });
   tearDown(() => apod.dispose());
 
@@ -61,23 +64,57 @@ void main() {
     expect(service.fetches, 2);
   });
 
-  test('shows the reason after a failure and recovers on retry', () async {
-    service.onFetch = () => throw const ServiceException('NASA is down.');
-    apod.open();
-    await pumpEventQueue();
-    expect((apod.state as ApodFailed).message, 'NASA is down.');
+  group('when NASA fails', () {
+    setUp(() => service.onFetch = () => throw const ServiceException('NASA is down.'));
 
-    service.onFetch = () => entry;
-    await apod.retry();
-    expect(apod.state, isA<ApodLoaded>());
+    test('shows the saved entry', () async {
+      apod.open();
+      await pumpEventQueue();
+      expect((apod.state as ApodSaved).entry.title, 'An eclipse');
+    });
+
+    test('Retry brings the live entry back', () async {
+      apod.open();
+      await pumpEventQueue();
+
+      service.onFetch = () => entry;
+      await apod.retry();
+      expect((apod.state as ApodLoaded).entry.title, 'A nebula');
+    });
+
+    test('a Retry that fails keeps the saved entry on screen throughout', () async {
+      apod.open();
+      await pumpEventQueue();
+
+      final states = <ApodState>[];
+      apod.addListener(() => states.add(apod.state));
+      await apod.retry();
+      expect(states.map((state) => (state as ApodSaved).retrying), [true, false]);
+    });
+
+    test('opening the panel again asks NASA again', () async {
+      apod.open();
+      await pumpEventQueue();
+      apod.open();
+      await pumpEventQueue();
+      expect(service.fetches, 2);
+    });
+
+    test('gives the reason when the saved entry is missing too', () async {
+      saved.onFetch = () => throw const ServiceException('Missing.');
+      apod.open();
+      await pumpEventQueue();
+      expect((apod.state as ApodFailed).message, 'NASA is down.');
+
+      service.onFetch = () => entry;
+      await apod.retry();
+      expect(apod.state, isA<ApodLoaded>());
+    });
   });
 
-  test('opening again after a failure tries again', () async {
-    service.onFetch = () => throw const ServiceException('NASA is down.');
+  test('the saved entry is not loaded while NASA works', () async {
     apod.open();
     await pumpEventQueue();
-    apod.open();
-    await pumpEventQueue();
-    expect(service.fetches, 2);
+    expect(saved.fetches, 0);
   });
 }

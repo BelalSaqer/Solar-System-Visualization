@@ -12,6 +12,9 @@ class ApodEntry {
   /// Null when NASA has no picture for this entry.
   final String? imageUrl;
 
+  /// A picture that comes with the app, used instead of [imageUrl].
+  final String? imageAsset;
+
   /// Describes the picture for people who can't see it. Empty when NASA gives no description.
   final String alt;
 
@@ -31,6 +34,7 @@ class ApodEntry {
     required this.explanation,
     required this.pageUrl,
     this.imageUrl,
+    this.imageAsset,
     this.alt = '',
     this.credit,
     this.copyright,
@@ -39,7 +43,7 @@ class ApodEntry {
 
   /// Reads an entry of NASA's `apod-basic` list. Throws a [FormatException] if
   /// a part the app can't do without is missing.
-  factory ApodEntry.fromJson(Map<String, Object?> json) {
+  factory ApodEntry.fromJson(Map<String, Object?> json, {String? imageAsset}) {
     final date = DateTime.tryParse(_text(json, 'date'));
     final title = plainTextFromHtml(_text(json, 'title'));
     final explanation = cleanExplanation(_text(json, 'explanation'));
@@ -57,7 +61,8 @@ class ApodEntry {
       explanation: explanation,
       pageUrl: pageUrl,
       imageUrl: imageUrl == null || imageUrl.endsWith(_placeholderImage) ? null : imageUrl,
-      alt: plainTextFromHtml(_text(json, 'alt')),
+      imageAsset: imageAsset,
+      alt: _altText(json),
       credit: credit,
       copyright: copyright == credit ? null : copyright,
       isVideo: json['media_type'] == 'video',
@@ -82,6 +87,13 @@ class ApodEntry {
     _ => '',
   };
 
+  /// Many entries only say "See Explanation. Clicking on the picture will download...",
+  /// which describes nothing.
+  static String _altText(Map<String, Object?> json) {
+    final alt = plainTextFromHtml(_text(json, 'alt'));
+    return alt.startsWith('See Explanation') ? '' : alt;
+  }
+
   static String? _httpsUrl(Map<String, Object?> json, String key) {
     final uri = Uri.tryParse(_text(json, key));
     return uri != null && uri.isScheme('https') && uri.host.isNotEmpty ? uri.toString() : null;
@@ -95,11 +107,12 @@ class ApodEntry {
 }
 
 /// The text of NASA's explanation without its "Explanation:" label and without
-/// the line that announces tomorrow's picture.
+/// the lines that announce tomorrow's picture or the move of the site.
 String cleanExplanation(String html) {
   return plainTextFromHtml(html)
       .replaceFirst(RegExp(r'^Explanation:\s*'), '')
       .replaceAll(RegExp(r"^Tomorrow(['’]s \w+)?\s*:.*$", multiLine: true), '')
+      .replaceAll(RegExp(r"^APOD['’]s main NASA site\b.*$", multiLine: true), '')
       .replaceAll(RegExp(r'\n{3,}'), '\n\n')
       .trim();
 }

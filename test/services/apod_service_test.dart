@@ -166,6 +166,11 @@ void main() {
       }
     });
 
+    test('drops a description that describes nothing', () {
+      const alt = 'See Explanation. Clicking on the picture will download the highest resolution version available.';
+      expect(entryWith({'alt': alt}).alt, isEmpty);
+    });
+
     test('has no small picture on another host', () {
       final entry = entryWith({'hdurl': 'https://example.com/a.jpg'});
       expect(entry.imageUrl, 'https://example.com/a.jpg');
@@ -202,6 +207,12 @@ void main() {
           'One.\n\nTwo.',
         );
       }
+      expect(
+        cleanExplanation(
+          "One.<br><br><strong>APOD's main NASA site is <a href=\"x\">moving</a>:</strong> From a to b<br>",
+        ),
+        'One.',
+      );
       expect(cleanExplanation('One.<br><br>Tomorrow the Moon is full.'), 'One.\n\nTomorrow the Moon is full.');
     });
   });

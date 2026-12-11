@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solar_system_flutter/main.dart';
-import 'package:solar_system_flutter/services/service_exception.dart';
 
 import 'support/fakes.dart';
 
@@ -8,7 +7,8 @@ void main() {
   testWidgets('the home screen shows its controls', (tester) async {
     await tester.pumpWidget(
       SolarSystemApp(
-        apodService: FakeApodService(() => throw const ServiceException('offline')),
+        apodService: FakeApodService.failing(),
+        savedApodService: FakeApodService.failing(),
         chatService: FakeChatService(),
         preferences: FakePreferences(),
       ),
@@ -24,7 +24,8 @@ void main() {
   testWidgets('the credits name the textures and their licence', (tester) async {
     await tester.pumpWidget(
       SolarSystemApp(
-        apodService: FakeApodService(() => throw const ServiceException('offline')),
+        apodService: FakeApodService.failing(),
+        savedApodService: FakeApodService.failing(),
         chatService: FakeChatService(),
         preferences: FakePreferences(),
       ),

@@ -25,10 +25,17 @@ const double wideLayoutWidth = 900;
 
 class HomeScreen extends StatefulWidget {
   final ApodService apodService;
+  final ApodService savedApodService;
   final ChatService chatService;
   final PreferencesStore preferences;
 
-  const HomeScreen({super.key, required this.apodService, required this.chatService, required this.preferences});
+  const HomeScreen({
+    super.key,
+    required this.apodService,
+    required this.savedApodService,
+    required this.chatService,
+    required this.preferences,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -38,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final _home = HomeController(planets: planets, preferences: widget.preferences);
   late final _quiz = QuizController(questions: quizQuestions, preferences: widget.preferences);
   late final _chat = ChatController(widget.chatService);
-  late final _apod = ApodController(widget.apodService);
+  late final _apod = ApodController(widget.apodService, saved: widget.savedApodService);
 
   @override
   void initState() {
