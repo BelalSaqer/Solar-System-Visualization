@@ -47,6 +47,7 @@ Future<void> pumpApp(WidgetTester tester, {ApodService? apod, ChatService? chat,
 
 /// A panel without the solar system behind it.
 Widget inApp(Widget child) => MaterialApp(
+  debugShowCheckedModeBanner: false,
   theme: buildAppTheme(),
   home: Scaffold(body: child),
 );
@@ -60,12 +61,16 @@ class SheetHarness {
   final ApodController apod;
   final selectedEvents = <HistoricalEvent>[];
 
-  SheetHarness._(this.apodService, ChatService chatService)
+  SheetHarness._(this.apodService, ApodService saved, ChatService chatService)
     : chat = ChatController(chatService),
-      apod = ApodController(apodService, saved: FakeApodService.failing());
+      apod = ApodController(apodService, saved: saved);
 
-  factory SheetHarness({FakeApodService? apod, ChatService? chat}) {
-    final harness = SheetHarness._(apod ?? FakeApodService.failing(), chat ?? FakeChatService());
+  factory SheetHarness({FakeApodService? apod, ApodService? saved, ChatService? chat}) {
+    final harness = SheetHarness._(
+      apod ?? FakeApodService.failing(),
+      saved ?? FakeApodService.failing(),
+      chat ?? FakeChatService(),
+    );
     addTearDown(() {
       harness.home.dispose();
       harness.quiz.dispose();

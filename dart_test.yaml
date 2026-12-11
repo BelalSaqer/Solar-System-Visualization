@@ -1,4 +1,5 @@
 tags:
-  # Screenshots of widgets. Made and checked on Windows: text is drawn slightly
-  # differently on each operating system.
+  # Pictures of the panels. Text is drawn a little differently on each system, so
+  # they are made and compared on Windows only. See docs/TECHNICAL.md.
   golden:
+    timeout: 1m

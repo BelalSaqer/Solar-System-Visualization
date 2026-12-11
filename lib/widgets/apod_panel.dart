@@ -55,7 +55,7 @@ class _ApodContent extends StatelessWidget {
     final copyright = entry.copyright;
     const small = TextStyle(color: AppColors.mutedText, fontSize: 13);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       children: [
         const PanelTitle('Astronomy Picture of the Day'),
         if (notice case final notice?) ...[const SizedBox(height: 12), notice, const SizedBox(height: 12)],
