@@ -65,7 +65,10 @@ class ApodController extends Controller {
   Future<void> retry() async {
     if (_fetching) return;
     _fetching = true;
-    _state = switch (_state) {
+    // A picture already loaded stays on screen while a newer one is looked for.
+    final shown = _state;
+    _state = switch (shown) {
+      ApodLoaded() => shown,
       ApodSaved(:final entry) => ApodSaved(entry, retrying: true),
       _ => const ApodLoading(),
     };
@@ -74,7 +77,13 @@ class ApodController extends Controller {
       _state = ApodLoaded(await _service.fetchLatest());
       _loadedAt = _now();
     } on ServiceException catch (error) {
-      _state = await _savedOr(ApodFailed(error.message));
+      if (shown is ApodLoaded) {
+        // Keep the live picture, and look again an hour later.
+        _state = shown;
+        _loadedAt = _now();
+      } else {
+        _state = await _savedOr(ApodFailed(error.message));
+      }
     } finally {
       _fetching = false;
       notifyListeners();

@@ -64,6 +64,26 @@ void main() {
     expect(service.fetches, 2);
   });
 
+  test('a loaded picture stays on screen when a later check fails', () async {
+    now = DateTime(2026, 12, 12, 5);
+    apod.open();
+    await pumpEventQueue();
+
+    service.onFetch = () => throw const ServiceException('NASA is down.');
+    now = DateTime(2026, 12, 12, 9);
+    final states = <ApodState>[];
+    apod.addListener(() => states.add(apod.state));
+    apod.open();
+    await pumpEventQueue();
+    expect(service.fetches, 2);
+    expect(states.map((state) => (state as ApodLoaded).entry.title), ['A nebula', 'A nebula']);
+    expect(saved.fetches, 0);
+
+    apod.open();
+    await pumpEventQueue();
+    expect(service.fetches, 2, reason: 'checked again only an hour later');
+  });
+
   group('when NASA fails', () {
     setUp(() => service.onFetch = () => throw const ServiceException('NASA is down.'));
 
