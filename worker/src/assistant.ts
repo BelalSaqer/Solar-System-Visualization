@@ -11,8 +11,29 @@ const SYSTEM_PROMPT =
   "document. Reply in plain text, without Markdown. If a question is unrelated to space or " +
   "astronomy, politely steer the conversation back.";
 
-/** Asks the model and returns its answer. Throws if the call fails or the answer is empty. */
-export async function askAssistant(ai: Ai, model: string, chat: ChatRequest): Promise<string> {
+export interface Answer {
+  reply: string;
+  /** The model that wrote the reply. */
+  model: string;
+}
+
+/**
+ * Asks `model`, and `fallback` once if the first is retired or unavailable.
+ * Throws if no model answers.
+ */
+export async function askAssistant(ai: Ai, model: string, fallback: string, chat: ChatRequest): Promise<Answer> {
+  try {
+    return { reply: await askModel(ai, model, chat), model };
+  } catch (error) {
+    if (!isModelUnavailable(error)) throw error;
+    const reply = await askModel(ai, fallback, chat);
+    console.warn(JSON.stringify({ event: "fallback_model_answered", model: fallback, instead_of: model, error: error.message }));
+    return { reply, model: fallback };
+  }
+}
+
+/** Returns the model's answer. Throws if the call fails or the answer is empty. */
+async function askModel(ai: Ai, model: string, chat: ChatRequest): Promise<string> {
   const context =
     chat.selectedPlanet === null ? "" : `\n\nThe user currently has ${chat.selectedPlanet} selected in the app.`;
 
@@ -46,6 +67,19 @@ export function extractReply(result: unknown): string | null {
     if (typeof text === "string" && text.trim() !== "") return text.trim();
   }
   return null;
+}
+
+/**
+ * True if this model can't answer but another one might: retired (5028), not
+ * found (5007, 3042), not allowed on this account or plan (5018, 3041, 5035) or
+ * out of capacity (3040). The messages start with the code.
+ * https://developers.cloudflare.com/workers-ai/platform/errors/
+ */
+function isModelUnavailable(error: unknown): error is Error {
+  return (
+    error instanceof Error &&
+    /\b(5028|5007|3042|5018|3041|5035|3040)\b|was deprecated|no such model|capacity temporarily exceeded/i.test(error.message)
+  );
 }
 
 /** True for Workers AI error 3036: the free daily Neurons are used up. */

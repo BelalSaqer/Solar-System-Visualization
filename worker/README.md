@@ -9,7 +9,7 @@ no secret, and everything it uses is on the Workers Free plan.
 | `src/index.ts` | Request flow, status codes, error messages |
 | `src/validation.ts` | Body size, message, history, allowed planet names |
 | `src/rate_limiter.ts` | Durable Object that counts messages |
-| `src/assistant.ts` | System prompt, model call, reading the reply |
+| `src/assistant.ts` | System prompt, model call, fallback model, reading the reply |
 | `src/cors.ts` | Which websites may call the Worker |
 
 ## Request and reply
@@ -30,7 +30,7 @@ and each is cut to 500 characters. A `selectedPlanet` the app does not know is i
 | 400, 413 | Invalid or oversized body |
 | 403 | Called from another website |
 | 429 | 20 messages an hour from one visitor, or 300 a day from everyone, or the free Workers AI allowance is used up |
-| 502 | The model failed or sent no text |
+| 502 | No model answered, or the answer had no text |
 | 503 | The rate limiter failed. The message is refused, not let through uncounted |
 
 ## Work on it
@@ -55,12 +55,18 @@ which the app reads from its chat service.
 
 ## Change the model
 
-Cloudflare retires models from time to time. The model is named in one place, `CHAT_MODEL` in
-`wrangler.toml`: change it and deploy. The documented fallback is
-`@cf/zai-org/glm-4.7-flash`, also on the Free plan. The Worker reads both reply formats that
-Workers AI models use.
+Cloudflare retires models from time to time. Both models are named in `wrangler.toml`:
 
-The daily limit of 300 assumes about 30 Neurons for the longest possible message with the
-current model, which stays inside the free 10,000. Check the
+| Setting | Model | Used |
+|---|---|---|
+| `CHAT_MODEL` | `@cf/google/gemma-4-26b-a4b-it` | Always first |
+| `CHAT_FALLBACK_MODEL` | `@cf/zai-org/glm-4.7-flash` | Once per message, if the first is retired, unknown, not allowed or out of capacity |
+
+To replace one, change it there and deploy. The Worker reads both reply formats that Workers
+AI models use. When the fallback answers, the Worker logs `fallback_model_answered` and the
+`X-Chat-Model` header of the reply starts with `fallback`. The weekly live check reports that.
+
+The daily limit of 300 assumes about 30 Neurons for the longest possible message, with either
+model, which stays inside the free 10,000. Check the
 [prices](https://developers.cloudflare.com/workers-ai/platform/pricing/) when switching, and
 adjust `DAILY_LIMIT` in `src/rate_limiter.ts` if a model costs more.

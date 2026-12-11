@@ -44,6 +44,12 @@ test('one broken service does not hide the others', async () => {
   assert.match(failed[1], /HTTP 502.*unavailable/);
 });
 
+test('reports that only the fallback model answered', async () => {
+  const headers = { 'X-Chat-Model': 'fallback; @cf/b' };
+  const failed = await failures({ 'workers.dev': () => Response.json({ reply: 'Mercury.' }, { headers }) });
+  assert.match(failed[0], /only through the fallback model/);
+});
+
 test('a chat failure is not retried', async () => {
   const { fetch, calls } = fakeFetch({ 'workers.dev': () => { throw new TypeError('fetch failed'); } });
   await runChecks(fetch, NOW);

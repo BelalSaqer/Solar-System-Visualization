@@ -52,6 +52,10 @@ export const checks = {
     if (response.status !== 200) throw new Error(`HTTP ${response.status}: ${text.slice(0, 200)}`);
     const { reply } = JSON.parse(text);
     if (typeof reply !== 'string' || reply.trim() === '') throw new Error('the reply is empty');
+    const model = response.headers.get('x-chat-model') ?? '';
+    if (model.startsWith('fallback')) {
+      throw new Error(`chat still works, but only through the fallback model (${model}): replace CHAT_MODEL`);
+    }
     return 'the model answered one message';
   },
 };

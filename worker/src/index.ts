@@ -12,8 +12,11 @@ const VISITOR_LIMIT_REACHED = "You've reached the chat limit for this hour. Plea
 export default {
   async fetch(request, env): Promise<Response> {
     const origin = request.headers.get("Origin");
-    const reply = (status: number, data: { reply: string } | { error: string }): Response =>
-      Response.json(data, { status, headers: corsHeaders(origin) });
+    const reply = (
+      status: number,
+      data: { reply: string } | { error: string },
+      headers: Record<string, string> = {},
+    ): Response => Response.json(data, { status, headers: { ...corsHeaders(origin), ...headers } });
 
     if (!isAllowedOrigin(origin)) return reply(403, { error: "This origin is not allowed" });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
@@ -40,9 +43,12 @@ export default {
     if (limit === "daily_limit") return reply(429, { error: DAILY_LIMIT_REACHED });
 
     try {
-      return reply(200, { reply: await askAssistant(env.AI, env.CHAT_MODEL, chat) });
+      const answer = await askAssistant(env.AI, env.CHAT_MODEL, env.CHAT_FALLBACK_MODEL, chat);
+      // Tells the weekly live check when the fallback had to step in.
+      const answeredBy = answer.model === env.CHAT_MODEL ? "primary" : "fallback";
+      return reply(200, { reply: answer.reply }, { "X-Chat-Model": `${answeredBy}; ${answer.model}` });
     } catch (error) {
-      logError("model_call_failed", error, { model: env.CHAT_MODEL });
+      logError("model_call_failed", error, { model: env.CHAT_MODEL, fallback: env.CHAT_FALLBACK_MODEL });
       return isQuotaError(error)
         ? reply(429, { error: DAILY_LIMIT_REACHED })
         : reply(502, { error: UNAVAILABLE });
