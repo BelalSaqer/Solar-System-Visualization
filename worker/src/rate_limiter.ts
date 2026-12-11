@@ -4,6 +4,12 @@ export const VISITOR_LIMIT = 20;
 export const VISITOR_WINDOW_MS = 60 * 60 * 1000;
 
 /**
+ * Messages a day for one visitor. Without it, a few visitors could use up
+ * [DAILY_LIMIT] for everyone.
+ */
+export const VISITOR_DAILY_LIMIT = 40;
+
+/**
  * Messages a day for everyone together. The longest message this Worker can send
  * costs about 30 Neurons (1,500 tokens in, 600 out), so 300 of them stay inside
  * the free 10,000 even in the worst case.
@@ -11,7 +17,13 @@ export const VISITOR_WINDOW_MS = 60 * 60 * 1000;
 export const DAILY_LIMIT = 300;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type LimitResult = "allowed" | "visitor_limit" | "daily_limit";
+export type LimitResult = "allowed" | "visitor_limit" | "visitor_daily_limit" | "daily_limit";
+
+/** Who sent a message: see [visitorKeys]. */
+export interface Visitor {
+  hour: string;
+  day: string;
+}
 
 /**
  * Counts messages in one place, so both limits are checked and updated together
@@ -27,16 +39,19 @@ export class RateLimiter extends DurableObject<Env> {
   }
 
   /** Counts one message if both limits allow it. A refused message is not counted. */
-  async consume(visitor: string, now = Date.now()): Promise<LimitResult> {
-    const visitorKey = `visitor:${visitor}`;
+  async consume(visitor: Visitor, now = Date.now()): Promise<LimitResult> {
+    const hourKey = `visitor:${visitor.hour}`;
     // Days start at 00:00 UTC, when the free Workers AI allowance also resets.
     const dayStart = now - (now % DAY_MS);
+    const visitorDayKey = `visitor-day:${visitor.day}`;
     const dayKey = `day:${dayStart}`;
 
-    if (this.count(visitorKey, now) >= VISITOR_LIMIT) return "visitor_limit";
+    if (this.count(hourKey, now) >= VISITOR_LIMIT) return "visitor_limit";
+    if (this.count(visitorDayKey, now) >= VISITOR_DAILY_LIMIT) return "visitor_daily_limit";
     if (this.count(dayKey, now) >= DAILY_LIMIT) return "daily_limit";
 
-    this.increment(visitorKey, now, now + VISITOR_WINDOW_MS);
+    this.increment(hourKey, now, now + VISITOR_WINDOW_MS);
+    this.increment(visitorDayKey, now, dayStart + DAY_MS);
     this.increment(dayKey, now, dayStart + DAY_MS);
     if ((await this.ctx.storage.getAlarm()) === null) {
       await this.ctx.storage.setAlarm(now + VISITOR_WINDOW_MS);
@@ -73,10 +88,15 @@ export class RateLimiter extends DurableObject<Env> {
 }
 
 /**
- * The address to count by. One IPv6 customer usually owns a whole /64 and can
- * change address at will inside it, so IPv6 visitors are counted by that prefix.
+ * The addresses to count by. One IPv6 customer usually owns a whole /64 and can
+ * change address at will inside it, so the hour counts that prefix. Some get a
+ * whole /48, so the day counts that.
  */
-export function visitorKey(ip: string | null): string {
+export function visitorKeys(ip: string | null): Visitor {
+  return { hour: prefixKey(ip, 4), day: prefixKey(ip, 3) };
+}
+
+function prefixKey(ip: string | null, groupCount: number): string {
   if (ip === null || ip === "") return "unknown";
   if (!ip.includes(":") || ip.includes(".")) return ip;
 
@@ -87,6 +107,6 @@ export function visitorKey(ip: string | null): string {
     while (groups.length + end.length < 8) groups.push("0");
     groups.push(...end);
   }
-  const prefix = groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, ""));
-  return `${prefix.join(":")}::/64`;
+  const prefix = groups.slice(0, groupCount).map((group) => group.replace(/^0+(?=.)/, ""));
+  return `${prefix.join(":")}::/${groupCount * 16}`;
 }

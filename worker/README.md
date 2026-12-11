@@ -29,7 +29,7 @@ and each is cut to 500 characters. A `selectedPlanet` the app does not know is i
 |---|---|
 | 400, 413 | Invalid or oversized body |
 | 403 | Called from another website |
-| 429 | 20 messages an hour from one visitor, or 300 a day from everyone, or the free Workers AI allowance is used up |
+| 429 | 20 messages an hour or 40 a day from one visitor, or 300 a day from everyone, or the free Workers AI allowance is used up |
 | 502 | No model answered, or the answer had no text |
 | 503 | The rate limiter failed. The message is refused, not let through uncounted |
 
@@ -60,13 +60,28 @@ Cloudflare retires models from time to time. Both models are named in `wrangler.
 | Setting | Model | Used |
 |---|---|---|
 | `CHAT_MODEL` | `@cf/google/gemma-4-26b-a4b-it` | Always first |
-| `CHAT_FALLBACK_MODEL` | `@cf/zai-org/glm-4.7-flash` | Once per message, if the first is retired, unknown, not allowed or out of capacity |
+| `CHAT_FALLBACK_MODEL` | `@cf/zai-org/glm-4.7-flash` | Once per message, if the first is retired, unknown, not allowed, out of capacity or sends an empty answer |
 
 To replace one, change it there and deploy. The Worker reads both reply formats that Workers
 AI models use. When the fallback answers, the Worker logs `fallback_model_answered` and the
 `X-Chat-Model` header of the reply starts with `fallback`. The weekly live check reports that.
 
 The daily limit of 300 assumes about 30 Neurons for the longest possible message, with either
-model, which stays inside the free 10,000. Check the
+model, which stays inside the free 10,000. That holds for English: 500 characters are about 125
+tokens. Text in scripts like Chinese can take one token per character and cost about twice as
+much. If the allowance runs out, Workers AI refuses further calls until 00:00 UTC (error 3036)
+and the app says so. Nobody is billed.
+
+A visitor is an IP address. IPv6 addresses are counted by their first 64 bits for the hour and
+48 bits for the day, because one customer often gets a whole block. Several people behind one
+address share its limits. Someone with many addresses can still use up the day for everyone:
+the limits protect the free allowance, not the service. If that becomes a problem, Cloudflare
+Turnstile is the next step.
+
+## Logs
+
+Only the Worker's own messages are kept: errors, and `fallback_model_answered`. They contain no
+addresses and no message text, and Workers Logs keeps them for 3 days on the Free plan.
+Invocation logs, which would keep every request's headers, are off in `wrangler.toml`. Check the
 [prices](https://developers.cloudflare.com/workers-ai/platform/pricing/) when switching, and
 adjust `DAILY_LIMIT` in `src/rate_limiter.ts` if a model costs more.

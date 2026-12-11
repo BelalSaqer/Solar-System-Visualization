@@ -1,6 +1,6 @@
 import { askAssistant, isQuotaError } from "./assistant";
 import { corsHeaders, isAllowedOrigin } from "./cors";
-import { type LimitResult, RateLimiter, visitorKey } from "./rate_limiter";
+import { type LimitResult, RateLimiter, visitorKeys } from "./rate_limiter";
 import { type ChatRequest, parseChatRequest, readBody, RequestError } from "./validation";
 
 export { RateLimiter };
@@ -8,6 +8,7 @@ export { RateLimiter };
 const UNAVAILABLE = "The assistant is unavailable right now. Please try again later.";
 const DAILY_LIMIT_REACHED = "The assistant has reached its free limit for today. It resets at 00:00 UTC.";
 const VISITOR_LIMIT_REACHED = "You've reached the chat limit for this hour. Please try again later.";
+const VISITOR_DAILY_LIMIT_REACHED = "You've reached the chat limit for today. It resets at 00:00 UTC.";
 
 export default {
   async fetch(request, env): Promise<Response> {
@@ -33,13 +34,14 @@ export default {
 
     let limit: LimitResult;
     try {
-      limit = await env.RATE_LIMITER.getByName("global").consume(visitorKey(request.headers.get("CF-Connecting-IP")));
+      limit = await env.RATE_LIMITER.getByName("global").consume(visitorKeys(request.headers.get("CF-Connecting-IP")));
     } catch (error) {
       // Refuse instead of answering uncounted: the free quota is shared by everyone.
       logError("rate_limiter_failed", error);
       return reply(503, { error: UNAVAILABLE });
     }
     if (limit === "visitor_limit") return reply(429, { error: VISITOR_LIMIT_REACHED });
+    if (limit === "visitor_daily_limit") return reply(429, { error: VISITOR_DAILY_LIMIT_REACHED });
     if (limit === "daily_limit") return reply(429, { error: DAILY_LIMIT_REACHED });
 
     try {

@@ -25,5 +25,10 @@ class_name = "RateLimiter"
 tag = "v1"
 new_sqlite_classes = ["RateLimiter"]
 
+# Keeps only what the Worker logs itself (no addresses) for 3 days. Invocation
+# logs would keep every request's headers, including the visitor's address.
 [observability]
 enabled = true
+
+[observability.logs]
+invocation_logs = false
