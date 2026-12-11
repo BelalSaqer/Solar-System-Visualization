@@ -47,8 +47,25 @@ void main() {
       useScreen(tester, size, textScale: 2);
       for (final panel in InfoPanel.values) {
         await SheetHarness().open(tester, panel);
-        await tester.tapAt(const Offset(1, 1));
+        expect(find.byType(SheetHeader), findsOneWidget, reason: panel.label);
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
       }
+    });
+
+    testWidgets('everything that can be tapped is large enough and has a name on $size, text twice as large', (
+      tester,
+    ) async {
+      useScreen(tester, size, textScale: 2);
+      final handle = tester.ensureSemantics();
+      for (final panel in InfoPanel.values) {
+        await SheetHarness().open(tester, panel);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: panel.label);
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: panel.label);
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
+      }
+      handle.dispose();
     });
   }
 

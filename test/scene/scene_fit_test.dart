@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solar_system_flutter/data/planets_data.dart';
 import 'package:solar_system_flutter/scene/display_scale.dart';
+import 'package:solar_system_flutter/scene/projection.dart';
+import 'package:solar_system_flutter/scene/ring_mesh.dart';
 import 'package:solar_system_flutter/scene/scene_fit.dart';
 
 void main() {
@@ -35,6 +37,26 @@ void main() {
         expect(width, lessThanOrEqualTo(area.width));
         expect(height, lessThanOrEqualTo(area.height));
         expect(math.max(width / area.width, height / area.height), greaterThan(0.59));
+      });
+
+      test('every planet, rings included, stays inside the view all the way round', () {
+        if (area.width < 100) return; // Too narrow for any planet; only the orbits must fit.
+        final projection = SceneProjection(center: fit.center, scale: fit.scale, rotation: 0, tilt: fit.tilt);
+        for (final planet in planets) {
+          final orbit = displayOrbitRadius(planet.distanceFromSun);
+          final rings = planet.ringTexture == null ? 1 : ringOuterRadius;
+          final reach = displayBodyRadius(planet.size) * rings * fit.scale;
+          for (var degrees = 0; degrees < 360; degrees += 5) {
+            final angle = degrees * math.pi / 180;
+            final centre = projection.toScreen(Offset(math.cos(angle), math.sin(angle)) * orbit);
+            final disc = Rect.fromCircle(center: centre, radius: reach);
+            expect(
+              area.inflate(0.5).contains(disc.topLeft) && area.inflate(0.5).contains(disc.bottomRight),
+              isTrue,
+              reason: '${planet.name} at $degrees°: $disc',
+            );
+          }
+        }
       });
 
       test('Mercury never goes through the Sun', () {
