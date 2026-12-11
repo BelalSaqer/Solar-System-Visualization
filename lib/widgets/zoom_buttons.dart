@@ -13,14 +13,21 @@ class ZoomButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        _button(Icons.add, 'Zoom in', onZoomIn),
-        _button(Icons.remove, 'Zoom out', onZoomOut),
-        _button(Icons.zoom_out_map, 'Show the whole system', onReset),
-      ],
+    // One group, so screen readers and the Tab key go through all three together.
+    return FocusTraversalGroup(
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            _button(Icons.add, 'Zoom in', onZoomIn),
+            _button(Icons.remove, 'Zoom out', onZoomOut),
+            _button(Icons.zoom_out_map, 'Show the whole system', onReset),
+          ],
+        ),
+      ),
     );
   }
 

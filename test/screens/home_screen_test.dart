@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_system_flutter/widgets/solar_system_view.dart';
@@ -105,6 +106,20 @@ void main() {
       await wait(tester, const Duration(seconds: 1));
       expect(find.text("Galileo's Observations (1610): flying to Jupiter"), findsNothing);
     });
+  });
+
+  testWidgets('Tab goes through the three zoom buttons one after another', (tester) async {
+    useScreen(tester, phone);
+    await pumpApp(tester);
+    final order = <String?>[];
+    for (var i = 0; i < 12; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = FocusManager.instance.primaryFocus?.context;
+      order.add(focused?.findAncestorWidgetOfExactType<Tooltip>()?.message);
+    }
+    final first = order.indexOf('Zoom in');
+    expect(order.sublist(first, first + 3), ['Zoom in', 'Zoom out', 'Show the whole system']);
   });
 
   testWidgets('Pause becomes Play', (tester) async {
