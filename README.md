@@ -1,98 +1,124 @@
 # Solar System Visualization
 
-An interactive solar system built in Flutter — drag to rotate and tilt the camera (with momentum), pinch or scroll to zoom, tap any planet to fly the camera to it, browse a historical astronomy timeline that does the same, take a 10-question quiz, check today's NASA Astronomy Picture of the Day, and ask an AI assistant about anything you see. Runs from a single codebase on **Android, iOS, Windows, macOS, Linux, and the Web.**
+An interactive solar system in Flutter. Turn and tilt it, zoom with a pinch, the wheel or the buttons, tap a planet to fly
+to it, follow a timeline of astronomy, take a ten-question quiz, read NASA's picture of the day and ask an AI assistant.
 
-🔗 **Live demo:** https://solar-system-3d-viz.web.app
-📄 **Full documentation:** [Solar_System_Visualization_Documentation.pdf](Solar_System_Visualization_Documentation.pdf) — architecture, every feature explained, deployment guides, and a troubleshooting log of real issues hit along the way.
+**Live:** https://solar-system-3d-viz.web.app · **Technical documentation:** [docs/TECHNICAL.md](docs/TECHNICAL.md) ·
+**Decisions:** [docs/adr/](docs/adr/) · **Changes:** [CHANGELOG.md](CHANGELOG.md)
 
-## Screenshots
-
-| Overview | Timeline → camera focus |
+| Desktop | Timeline flies to Uranus |
 |---|---|
-| ![Desktop overview](screenshots/desktop-overview.png) | ![Timeline focusing a planet](screenshots/desktop-timeline-focus.png) |
+| ![The whole system on a desktop](screenshots/desktop-overview.png) | ![Uranus after choosing its discovery in the timeline](screenshots/desktop-timeline-focus.png) |
 
-| Planet Info | Quiz | Astronomy Picture of the Day | Ask AI | Mobile |
-|---|---|---|---|---|
-| ![Planet info panel](screenshots/planet-info.png) | ![Quiz](screenshots/quiz.png) | ![Astronomy Picture of the Day](screenshots/apod.png) | ![AI chat](screenshots/chat.png) | ![Mobile view](screenshots/mobile-overview.png) |
+| Phone | Planet | Quiz | Picture of the day | NASA unreachable | Ask AI |
+|---|---|---|---|---|---|
+| ![The system on a phone](screenshots/mobile-overview.png) | ![Saturn's facts](screenshots/planet-info.png) | ![Quiz result with review](screenshots/quiz.png) | ![Today's picture](screenshots/apod.png) | ![The saved picture with a Retry button](screenshots/apod-saved.png) | ![An answer from the assistant](screenshots/chat.png) |
 
-## Features
+![A phone held sideways, close to Saturn](screenshots/mobile-sideways.png)
 
-- **2D pseudo-3D solar system** — the Sun, all 9 planets plus Pluto, Earth's Moon, Saturn's rings, a 240-body asteroid belt, and two animated space-mission trajectories, all with real texture maps and sun-relative shading.
-- **Camera controls** — drag to rotate/tilt (with inertia after release), pinch or scroll to zoom, tap a planet to fly the camera to it.
-- **Astronomical Timeline** — 13 historical events (Copernicus to the first black-hole image); selecting one smoothly pans and zooms the camera to the planet it's about, or eases back to the full-system view for general events.
-- **Planet Info panel** — quick facts, description, fun facts, and a "Learn More on Wikipedia" link.
-- **Solar System Quiz** — 10 questions with live scoring, an answer review screen, and a persisted best score.
-- **NASA Astronomy Picture of the Day** — today's APOD with its full write-up, fetched live from NASA's public API.
-- **AI astronomy chat** — ask an assistant about planets, moons, missions, or space in general; it's aware of whichever planet you currently have selected.
-- **Persistence** — your last-viewed planet and best quiz score are remembered between sessions.
-- **Responsive layout** — a persistent timeline sidebar on wide screens, a draggable bottom sheet on mobile.
+The screenshots come from the final web build, taken during the browser check described below.
 
-## Tech stack
+## What it does
 
-- **Flutter / Dart** — single codebase across mobile, desktop, and web.
-- **A hand-rolled `CustomPainter` renderer** — the solar system is drawn on a `Canvas` with a tilted-ellipse projection (no external 3D/game engine), including per-frame camera easing for the "fly to planet" effect and its own drag-inertia physics. The underlying orbit/camera math is pure and unit-tested independently of the widget tree.
-- **NASA's APOD API** (`http` package) for live data, with a CORS-proxy fallback for image display on web.
-- **A Cloudflare Worker** (`worker/`) runs the chat model via [Workers AI](https://developers.cloudflare.com/workers-ai/) — entirely on Cloudflare's free tier, no API key, no billing anywhere. Rate-limited by IP via Workers KV so the shared free daily quota can't be exhausted by one visitor.
-- **`shared_preferences`** for local persistence, **`url_launcher`** for outbound Wikipedia/NASA links.
-- **Firebase Hosting** for the web deployment.
+- **The scene.** The Sun, eight planets, Pluto, the Moon, Saturn's rings, 240 asteroids and the paths of Voyager 1 and
+  New Horizons, with textures, light from the Sun, axial tilt and spin. Drawn with Flutter's `Canvas`, no 3D engine.
+  It fits the free part of the screen in portrait and landscape, and keeps the chosen planet in view while you turn.
+- **Planet facts.** Every number and claim is listed with its source in [docs/FACTS.md](docs/FACTS.md).
+- **Timeline** of 13 events, as a sidebar on wide screens. Choosing one flies the camera to its planet.
+- **Quiz** of 10 questions with a review of the answers. The best score stays on the device.
+- **Picture of the day**, fetched from NASA without an API key. When NASA can't be reached, a saved entry is shown with its
+  own date, a note and a Retry button.
+- **Ask AI:** a chat through a Cloudflare Worker that knows which planet is selected. A fallback model answers if the main
+  one is retired or unavailable.
+- **Accessibility:** names for screen readers, touch targets of at least 48 px, contrast of at least 4.5:1, text up to
+  twice the size, and the planets stand still when the system asks for less motion.
 
-## Project structure
+## Architecture
 
-```
-lib/
-  models/     data classes (Planet, HistoricalEvent, QuizQuestion, ApodEntry, ...)
-  data/       static content (planet stats, timeline events, quiz bank)
-  services/   ApodService, ChatService — talk to NASA's API and the chat Worker
-  widgets/    SolarSystemView (the renderer), PlanetInfoPanel, TimelinePanel, QuizPanel, ApodPanel, ChatPanel, ControlsBar
-  screens/    HomeScreen — layout, navigation, and state orchestration
-  theme/      app-wide colors and Material theme
-  utils/      small helpers (external link launching, local persistence)
-assets/textures/   equirectangular planet/sun/asteroid textures
-test/         unit tests for the orbit/camera math, plus a smoke test for the home screen
-worker/       Cloudflare Worker backing the AI chat (see worker/README.md)
+```mermaid
+flowchart LR
+  ui["screens, widgets"] --> state["state: ChangeNotifier controllers"]
+  ui --> render["render: painters, textures"]
+  render --> scene["scene: camera, orbits, light (plain maths)"]
+  state --> services["services: interfaces + HTTP"]
+  services --> nasa(["science.nasa.gov"])
+  services --> worker(["Cloudflare Worker"]) --> ai(["Workers AI"])
 ```
 
-## Testing
+`tool/check_layers.dart` fails the build when an import crosses these lines. The reasons for this design are in
+[docs/adr/](docs/adr/). Everything else, including what happens when an outside service changes or goes away, is in
+[docs/TECHNICAL.md](docs/TECHNICAL.md).
 
-```bash
-flutter analyze
-flutter test
-```
+## Numbers
 
-`test/orbit_math_test.dart` unit-tests the pure orbit-position and camera-focus math (no widget pumping needed, since it's factored out of the renderer as plain functions) — determinism, linearity over time, zoom/pan targets for known and unknown planets, clamping, and that a moon's orbital offset rotates together with the camera instead of staying fixed in the un-rotated frame.
+Measured on 11 December 2026.
 
-## Getting started
+| | |
+|---|---|
+| Tests | 249 for the app, 8 golden pictures, 62 for the Worker, 9 for the weekly live check |
+| Line coverage of `lib/` | 93.3 % of 1,735 lines |
+| Analyzer | strict settings, 0 issues |
+| Main-thread time per frame, web, 390 × 844 | 5.3 to 5.5 ms (version 1: 8.3 to 9.2 ms) |
+| Main-thread time per frame, web, 1440 × 900 | 8.3 to 8.9 ms (version 1: 8.9 to 10.5 ms) |
+| Textures | 1.3 MB (version 1: 10.2 MB) |
+
+Frame times are from release builds in Chrome on an Intel Iris Xe laptop, three runs of 8 seconds each. Both versions
+reach 60 frames per second there.
+
+## Platforms
+
+| Platform | State |
+|---|---|
+| Web | Built in CI. Checked in Chrome at 390 × 844, 844 × 390 and 1440 × 900 |
+| Windows | Built in CI, started and looked at by hand |
+| Android | Built in CI. **Not tried on a device** |
+| iOS, macOS, Linux | **Not built and not checked.** The project files are there, nothing more |
+
+### Checked like a person
+
+A script used the final web build the way a person would. It tapped only buttons that were fully on the screen, dragged,
+pinched, used the mouse wheel and took a screenshot after each step, at all three sizes. It turned and zoomed the system,
+opened a planet, chose a timeline event, finished the quiz, opened the picture of the day and sent one chat message to the
+live Worker. With NASA blocked it saw the saved picture, and after NASA was reachable again, Retry brought today's back.
+
+## Run it
 
 ```bash
 flutter pub get
-flutter run -d chrome      # or -d windows / an attached device
+flutter run -d chrome            # or -d windows, or an Android device
 ```
 
-## Building for the web
-
-The Astronomy Picture of the Day needs a NASA API key, passed in at build time from an environment variable. Use the build script, which refuses to run without one:
+No keys are needed. The chat uses the Worker on `workers.dev`. To use your own, see [worker/README.md](worker/README.md)
+and pass `--dart-define=CHAT_ENDPOINT=https://…`.
 
 ```bash
-# macOS / Linux / Git Bash
-NASA_API_KEY=your_key ./scripts/build_web.sh
+dart format --set-exit-if-changed lib test tool
+flutter analyze
+dart run tool/check_layers.dart
+flutter test --exclude-tags golden
+flutter test --tags golden           # on Windows, where the pictures were made
+dart run tool/build_web.dart         # release web build; fails if it finds a key in it
+cd worker; npm ci; npm test
 ```
 
-```powershell
-# Windows PowerShell
-$env:NASA_API_KEY = "your_key"; .\scripts\build_web.ps1
-```
+CI runs all of this on every push, the golden pictures on Windows, and builds Android and Windows. Once a week
+`.github/workflows/live-check.yml` checks the live site, NASA and the chat, and opens an issue if one of them fails.
 
-Then deploy with `firebase deploy --only hosting`.
+## Built with
 
-**Why it's passed this way:** the key reaches the app through `--dart-define`, so it never has to be committed to the repo. Plain `flutter build web` still works without it, but the app then falls back to NASA's shared `DEMO_KEY` (30 requests/hour per IP), so the picture stops loading once that limit is hit. A build like that logs a `NASA_API_KEY was not provided` warning in the browser console at startup.
-
-**About exposure:** this is a client-side app, so the key ends up in the final JavaScript bundle where anyone can read it. That's unavoidable without a backend proxy, and acceptable here: it's a free NASA key ([api.nasa.gov](https://api.nasa.gov)) with no billing and no access to anything sensitive. The worst case is someone using up its hourly quota, and if that happens the app retries with `DEMO_KEY`.
-
-## Origin
-
-This project began as a React Three Fiber (WebGL) web app and was rebuilt from scratch in Flutter. Rather than porting the WebGL scene 1:1, it trades a free-roaming 3D camera for a `CustomPainter`-based pseudo-3D renderer — a deliberate tradeoff for reliability and consistent behavior across every platform Flutter targets, instead of depending on a WebGL bridge.
+Flutter 3.50 and Dart 3.14 with `material_ui`, `http`, `shared_preferences` and `url_launcher`. The chat runs on a
+Cloudflare Worker in TypeScript, with a Durable Object for the limits and Workers AI for the answers, on free plans. The
+web app is hosted on Firebase Hosting.
 
 ## Credits
 
-- **Textures:** [Solar System Scope](https://www.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The asteroid and Pluto surfaces are fictional maps from the same set. Details in [assets/textures/README.md](assets/textures/README.md).
-- Astronomy Picture of the Day content and imagery is provided by [NASA's APOD API](https://apod.nasa.gov/apod/astropix.html); image credit (where provided) is shown alongside each entry.
+- **Textures:** [Solar System Scope](https://www.solarsystemscope.com/textures/), licensed
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), resized. The set has no Pluto and no asteroids, so the app
+  uses four invented maps from the same set for them. Details: [assets/textures/README.md](assets/textures/README.md).
+- **Picture of the day:** NASA's [Astronomy Picture of the Day](https://apod.nasa.gov/apod/).
+  Each entry is shown with its credit. The saved entry is a NASA picture; see [assets/apod/README.md](assets/apod/README.md).
+- The app shows the same credits under its ⓘ button.
+
+## Licence
+
+All rights reserved, except for the third-party material above, which keeps its own licence. See [LICENSE](LICENSE).
