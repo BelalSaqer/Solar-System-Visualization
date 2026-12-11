@@ -5,9 +5,6 @@ import 'package:http/http.dart' as http;
 import '../models/chat_turn.dart';
 import 'service_exception.dart';
 
-/// The longest message the chat Worker accepts.
-const int maxChatMessageLength = 500;
-
 abstract interface class ChatService {
   /// Returns the assistant's reply, or throws a [ServiceException].
   Future<String> send({required String message, required List<ChatTurn> history, String? selectedPlanet});

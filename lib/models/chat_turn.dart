@@ -1,3 +1,6 @@
+/// The longest message the chat Worker accepts.
+const int maxChatMessageLength = 500;
+
 enum ChatRole { user, assistant }
 
 class ChatTurn {
