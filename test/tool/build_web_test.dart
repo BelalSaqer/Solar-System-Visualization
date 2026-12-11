@@ -13,5 +13,6 @@ void main() {
     expect(keysIn('"SlottedMultiChildRenderObjectWidgetMixin"'), isEmpty);
     expect(keysIn('"${'a1' * 32}"'), isEmpty);
     expect(keysIn('"https://science.nasa.gov/wp-json/wp/v2/apod-basic"'), isEmpty);
+    expect(keysIn('"engineRevision":"${'0a1b2c3d4e' * 4}"'), isEmpty, reason: 'a git commit hash');
   });
 }
