@@ -114,7 +114,7 @@ const List<Planet> planets = [
     funFacts: [
       'Jupiter has the shortest day of any planet, about 10 hours',
       'Astronomers have followed the Great Red Spot since at least 1831',
-      'Jupiter has 115 confirmed moons (as of 2026)',
+      'Jupiter has 115 known moons (as of 2026)',
     ],
   ),
   Planet(
@@ -137,7 +137,7 @@ const List<Planet> planets = [
     description: 'Saturn is the sixth planet from the Sun and is famous for its prominent ring system, made of countless pieces of ice, rock, and dust.',
     funFacts: [
       "Saturn's rings are mostly made of water ice",
-      'Saturn has 293 confirmed moons (as of 2026), more than any other planet',
+      'Saturn has 293 known moons (as of 2026), more than any other planet',
       'Saturn is the only planet that is less dense than water',
     ],
   ),

@@ -10,7 +10,7 @@ Where the numbers and statements in `lib/data/` come from. Checked on 11 Decembe
 | Length of the year | Same table | Sidereal period in years × 365.25, rounded to a day |
 | Distance from the Sun | [NASA planetary fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/) | Mean distance |
 | Temperature | Same fact sheet | Mean at the surface. For the four giants, at a pressure of 1 bar, so the app calls it "Average temperature" |
-| Moons of Jupiter (115), Saturn (293), Pluto (5), Mars (2) | [JPL satellite discoveries](https://ssd.jpl.nasa.gov/sats/discovery.html) | Moons recognized by the International Astronomical Union. New ones are found often, so the app gives the year with the two large counts |
+| Moons of Jupiter (115), Saturn (293), Pluto (5), Mars (2) | [JPL satellite discoveries](https://ssd.jpl.nasa.gov/sats/discovery.html) | The moons JPL lists as known, also those without a name yet. New ones are found often, so the app gives the year with the two large counts |
 
 Sizes, distances and speeds in the 3D view are not to scale. They are chosen so that everything can be seen.
 
