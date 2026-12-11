@@ -11,6 +11,8 @@ updates:
       # Major upgrades are done by hand.
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # Pinned in pubspec.yaml and upgraded by hand, with the goldens checked.
+      - dependency-name: material_ui
 
   - package-ecosystem: npm
     directory: /worker
