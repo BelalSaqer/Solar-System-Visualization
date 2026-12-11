@@ -137,6 +137,10 @@ void main() {
     sheet.home.selectPlanet(planets[5]);
     await sheet.open(tester, InfoPanel.planet);
     expect(find.text('Saturn'), findsOneWidget);
+
+    sheet.home.selectPlanet(planets[3]);
+    await tester.pump();
+    expect(find.text('Mars'), findsOneWidget);
   });
 
   testWidgets('everything that can be tapped is large enough and has a name', (tester) async {

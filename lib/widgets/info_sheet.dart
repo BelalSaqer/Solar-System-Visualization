@@ -174,7 +174,11 @@ class _InfoSheetState extends State<_InfoSheet> with SingleTickerProviderStateMi
                         PrimaryScrollController(
                           controller: panel == _panel ? scrollController : _hiddenScroll[panel.index],
                           automaticallyInheritForPlatforms: {...TargetPlatform.values},
-                          child: _buildPanel(panel),
+                          // Follows the selected planet, which keys or a wide screen can change.
+                          child: ListenableBuilder(
+                            listenable: widget.home,
+                            builder: (context, _) => _buildPanel(panel),
+                          ),
                         )
                       else
                         const SizedBox.shrink(),
