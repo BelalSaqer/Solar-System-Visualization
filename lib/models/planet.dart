@@ -12,9 +12,18 @@ class Planet {
   final double size;
   final double distanceFromSun;
   final String distanceFromSunKm;
+
+  /// In Earth days.
   final double orbitalPeriod;
+
+  /// In kilometers, from the mean radius.
   final int diameter;
+
+  /// In °C: at the surface, or at a pressure of 1 bar on a planet without one.
   final int averageTemp;
+
+  /// False for the gas and ice giants.
+  final bool hasSurface;
   final double rotationSpeed;
   final double orbitSpeed;
 
@@ -42,6 +51,7 @@ class Planet {
     required this.description,
     required this.funFacts,
     required this.wikipediaUrl,
+    this.hasSurface = true,
     this.moons = const [],
   });
 }

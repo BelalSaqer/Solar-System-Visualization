@@ -35,7 +35,7 @@ const List<HistoricalEvent> historicalEvents = [
   HistoricalEvent(
     date: '1846',
     title: 'Discovery of Neptune',
-    description: 'Neptune is discovered through mathematical predictions by Urbain Le Verrier.',
+    description: 'Johann Galle finds Neptune close to where Urbain Le Verrier had calculated it would be.',
     type: HistoricalEventType.discovery,
     relatedPlanet: 'Neptune',
     wikipediaUrl: 'https://en.wikipedia.org/wiki/Discovery_of_Neptune',
@@ -43,7 +43,7 @@ const List<HistoricalEvent> historicalEvents = [
   HistoricalEvent(
     date: '1957',
     title: 'Sputnik 1',
-    description: 'First artificial satellite launched into Earth orbit by the Soviet Union.',
+    description: 'The Soviet Union launches the first artificial satellite into orbit around Earth.',
     type: HistoricalEventType.mission,
     relatedPlanet: 'Earth',
     wikipediaUrl: 'https://en.wikipedia.org/wiki/Sputnik_1',
@@ -59,7 +59,7 @@ const List<HistoricalEvent> historicalEvents = [
   HistoricalEvent(
     date: '1969',
     title: 'Moon Landing',
-    description: 'Apollo 11 mission successfully lands humans on the Moon for the first time.',
+    description: 'Apollo 11 lands humans on the Moon for the first time.',
     type: HistoricalEventType.mission,
     relatedPlanet: 'Earth',
     wikipediaUrl: 'https://en.wikipedia.org/wiki/Apollo_11',
@@ -67,8 +67,7 @@ const List<HistoricalEvent> historicalEvents = [
   HistoricalEvent(
     date: '1977',
     title: 'Voyager Missions',
-    description:
-        'Launch of Voyager 1 & 2, which would become the first human-made objects to enter interstellar space.',
+    description: 'Voyager 1 and 2 are launched. They later become the first human-made objects in interstellar space.',
     type: HistoricalEventType.mission,
     relatedPlanet: 'Jupiter',
     wikipediaUrl: 'https://en.wikipedia.org/wiki/Voyager_program',
@@ -76,7 +75,8 @@ const List<HistoricalEvent> historicalEvents = [
   HistoricalEvent(
     date: '1990',
     title: 'Hubble Launch',
-    description: 'The Hubble Space Telescope is launched, revolutionizing our view of the cosmos.',
+    description:
+        'The Hubble Space Telescope is launched. It sees far more detail than telescopes below the atmosphere.',
     type: HistoricalEventType.mission,
     relatedPlanet: 'Earth',
     wikipediaUrl: 'https://en.wikipedia.org/wiki/Hubble_Space_Telescope',
@@ -92,7 +92,7 @@ const List<HistoricalEvent> historicalEvents = [
   HistoricalEvent(
     date: '2015',
     title: 'Pluto Flyby',
-    description: "NASA's New Horizons spacecraft completes its historic flyby of Pluto.",
+    description: "NASA's New Horizons becomes the first spacecraft to fly past Pluto.",
     type: HistoricalEventType.mission,
     relatedPlanet: 'Pluto',
     wikipediaUrl: 'https://en.wikipedia.org/wiki/New_Horizons',
@@ -100,7 +100,7 @@ const List<HistoricalEvent> historicalEvents = [
   HistoricalEvent(
     date: '2019',
     title: 'First Black Hole Image',
-    description: 'First-ever image of a black hole is captured by the Event Horizon Telescope.',
+    description: 'The Event Horizon Telescope team publishes the first image of a black hole, observed in 2017.',
     type: HistoricalEventType.observation,
     wikipediaUrl: 'https://en.wikipedia.org/wiki/Event_Horizon_Telescope',
   ),

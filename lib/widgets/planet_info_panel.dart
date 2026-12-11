@@ -35,7 +35,10 @@ class PlanetInfoPanel extends StatelessWidget {
           children: [
             _Fact(label: 'Distance from Sun', value: '${planet.distanceFromSunKm} km'),
             _Fact(label: 'Orbital Period', value: '${planet.orbitalPeriod} Earth days'),
-            _Fact(label: 'Surface Temperature', value: '${planet.averageTemp}°C'),
+            _Fact(
+              label: planet.hasSurface ? 'Surface Temperature' : 'Average Temperature',
+              value: '${planet.averageTemp}°C',
+            ),
             _Fact(label: 'Diameter', value: '${planet.diameter} km'),
           ],
         ),
