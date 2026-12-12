@@ -3,6 +3,11 @@
 An interactive solar system in Flutter. Turn and tilt it, zoom with a pinch, the wheel or the buttons, tap a planet to fly
 to it, follow a timeline of astronomy, take a ten-question quiz, read NASA's picture of the day and ask an AI assistant.
 
+[![Live app](https://img.shields.io/badge/live%20app-solar--system--3d--viz.web.app-111111?style=flat-square)](https://solar-system-3d-viz.web.app)
+![Flutter](https://img.shields.io/badge/Flutter-Web%20%C2%B7%20Windows%20%C2%B7%20Android-02569B?style=flat-square&logo=flutter&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square&logo=cloudflare&logoColor=white)
+[![CI](https://github.com/BelalSaqer/Solar-System-Visualization/actions/workflows/ci.yml/badge.svg)](https://github.com/BelalSaqer/Solar-System-Visualization/actions/workflows/ci.yml)
+
 **Live:** https://solar-system-3d-viz.web.app · **Technical documentation:** [docs/TECHNICAL.md](docs/TECHNICAL.md) ·
 **Decisions:** [docs/adr/](docs/adr/) · **Changes:** [CHANGELOG.md](CHANGELOG.md)
 
@@ -119,6 +124,6 @@ web app is hosted on Firebase Hosting.
   Each entry is shown with its credit. The saved entry is a NASA picture; see [assets/apod/README.md](assets/apod/README.md).
 - The app shows the same credits under its ⓘ button.
 
-## Licence
+## License
 
-All rights reserved, except for the third-party material above, which keeps its own licence. See [LICENSE](LICENSE).
+All rights reserved, except for the third-party material above, which keeps its own license. See [LICENSE](LICENSE).
