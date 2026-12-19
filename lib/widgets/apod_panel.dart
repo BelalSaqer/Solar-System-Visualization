@@ -8,6 +8,8 @@ import '../state/apod_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/external_link.dart';
 import '../utils/text_direction.dart';
+import 'apod_picture.dart';
+import 'apod_translate_button.dart';
 import 'panel_parts.dart';
 
 class ApodPanel extends StatefulWidget {
@@ -131,7 +133,7 @@ class _ApodContentState extends State<_ApodContent> {
           const SizedBox(height: 16),
           if (entry.imageUrl != null || entry.imageAsset != null)
             // A new entry must not show the old picture while its own loads.
-            _Picture(
+            ApodPicture(
               key: ValueKey(entry.imageAsset ?? entry.imageUrl),
               entry: entry,
               title: title,
@@ -139,10 +141,10 @@ class _ApodContentState extends State<_ApodContent> {
               isForeign: isForeign,
             )
           else if (!entry.isVideo)
-            _Notice(icon: Icons.image_not_supported_outlined, text: l10n.apodNoPicture),
+            PanelNotice(icon: Icons.image_not_supported_outlined, text: l10n.apodNoPicture),
           if (entry.isVideo) ...[
             const SizedBox(height: 12),
-            _Notice(icon: Icons.play_circle_outline, text: l10n.apodVideo),
+            PanelNotice(icon: Icons.play_circle_outline, text: l10n.apodVideo),
             const SizedBox(height: 12),
             _NasaButton(url: entry.pageUrl),
           ],
@@ -176,7 +178,7 @@ class _ApodContentState extends State<_ApodContent> {
               style: const TextStyle(color: AppColors.bodyText, fontSize: 15, height: 1.5),
             ),
           ),
-          if (isForeign) ...[const SizedBox(height: 20), _TranslateButton(controller: controller)],
+          if (isForeign) ...[const SizedBox(height: 20), ApodTranslateButton(controller: controller)],
           if (!entry.isVideo) ...[SizedBox(height: isForeign ? 12 : 20), _NasaButton(url: entry.pageUrl)],
         ],
       ),
@@ -199,64 +201,6 @@ class _InEnglish extends StatelessWidget {
   );
 }
 
-/// Shows the small picture, the full one if that fails, and a note if both do.
-class _Picture extends StatelessWidget {
-  final ApodEntry entry;
-  final String title;
-  final String alt;
-
-  /// Whether [title] and [alt] are in English in an app that is not.
-  final bool isForeign;
-
-  const _Picture({super.key, required this.entry, required this.title, required this.alt, required this.isForeign});
-
-  @override
-  Widget build(BuildContext context) {
-    if (entry.imageAsset case final asset?) return _image(context, AssetImage(asset));
-
-    // The full picture can be over 10,000 pixels wide. Decoding all of it could use up a phone's memory.
-    ImageProvider<Object> from(String url) => ResizeImage(NetworkImage(url), width: 1200);
-    final small = entry.smallImageUrl;
-    final full = from(entry.imageUrl!);
-    return small == null ? _image(context, full) : _image(context, from(small), fallback: full);
-  }
-
-  Widget _image(BuildContext context, ImageProvider<Object> image, {ImageProvider<Object>? fallback}) {
-    return Image(
-      image: image,
-      fit: BoxFit.contain,
-      // The description is below: the image itself can't say what language it is in.
-      excludeFromSemantics: true,
-      // The same space while loading and after, so the text below doesn't jump.
-      frameBuilder: (context, child, frame, _) => Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
-          child: AspectRatio(
-            aspectRatio: 16 / 10,
-            child: frame == null
-                ? Center(child: CircularProgressIndicator(semanticsLabel: context.l10n.apodPictureLoading))
-                : Semantics(
-                    container: true,
-                    image: true,
-                    label: alt.isEmpty ? title : alt,
-                    textDirection: isForeign ? TextDirection.ltr : null,
-                    localeForSubtree: isForeign ? const Locale('en') : null,
-                    child: child,
-                  ),
-          ),
-        ),
-      ),
-      errorBuilder: (context, _, _) {
-        if (fallback != null) return _image(context, fallback);
-        return _Notice(
-          icon: Icons.broken_image_outlined,
-          text: [context.l10n.apodPictureFailed, if (alt.isNotEmpty) context.l10n.apodItShows(alt)].join('\n\n'),
-        );
-      },
-    );
-  }
-}
-
 /// Says that this is not today's entry, and offers to ask NASA again.
 class _SavedNotice extends StatelessWidget {
   final bool retrying;
@@ -272,82 +216,13 @@ class _SavedNotice extends StatelessWidget {
       children: [
         Semantics(
           liveRegion: true,
-          child: _Notice(icon: Icons.satellite_alt_outlined, text: context.l10n.apodSavedNotice),
+          child: PanelNotice(icon: Icons.satellite_alt_outlined, text: context.l10n.apodSavedNotice),
         ),
         OutlinedButton(
           onPressed: retrying ? null : onRetry,
           style: OutlinedButton.styleFrom(minimumSize: const Size(88, 48)),
           child: Text(retrying ? context.l10n.tryingAgain : context.l10n.retry),
         ),
-      ],
-    );
-  }
-}
-
-class _Notice extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _Notice({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        border: Border.all(color: Colors.white24),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12,
-        children: [
-          Icon(icon, color: AppColors.accent),
-          Expanded(
-            child: Text(text, style: const TextStyle(color: AppColors.bodyText, height: 1.4)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Switches between NASA's English text and a machine translation, with the reason below if that fails.
-class _TranslateButton extends StatelessWidget {
-  final ApodController controller;
-
-  const _TranslateButton({required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final problem = controller.translationProblem;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
-      children: [
-        OutlinedButton.icon(
-          onPressed: controller.translating ? null : controller.toggleTranslation,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.accent,
-            side: const BorderSide(color: AppColors.accent),
-            minimumSize: const Size(88, 48),
-          ),
-          icon: const Icon(Icons.translate, size: 18),
-          label: Text(
-            controller.translating
-                ? l10n.apodTranslating
-                : controller.translation == null
-                ? l10n.apodTranslate
-                : l10n.apodShowEnglish,
-          ),
-        ),
-        if (problem != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(l10n.messageText(problem), style: const TextStyle(color: AppColors.bodyText)),
-          ),
       ],
     );
   }
