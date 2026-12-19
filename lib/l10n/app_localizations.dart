@@ -691,6 +691,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The assistant didn\'t send back a reply. Please try again.'**
   String get messageChatNoReply;
+
+  /// No description provided for @messageChatVisitorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached the chat limit for this hour. Please try again later.'**
+  String get messageChatVisitorLimit;
+
+  /// No description provided for @messageChatVisitorDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached the chat limit for today. It resets at 00:00 UTC.'**
+  String get messageChatVisitorDailyLimit;
+
+  /// No description provided for @messageChatDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The assistant has reached its free limit for today. It resets at 00:00 UTC.'**
+  String get messageChatDailyLimit;
+
+  /// No description provided for @messageChatTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation is too long to send.'**
+  String get messageChatTooLong;
+
+  /// No description provided for @messageChatProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'The assistant is unavailable right now. Please try again later.'**
+  String get messageChatProblem;
+
+  /// No description provided for @apodEnglishNote.
+  ///
+  /// In en, this message translates to:
+  /// **'NASA\'s text is available only in English.'**
+  String get apodEnglishNote;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @languageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The language could not be loaded. Check your connection and try again.'**
+  String get languageFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -3,8 +3,10 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../state/language_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/external_link.dart';
+import 'language_switch.dart';
 
 /// The licences of the textures and the Arabic font, for the licence page that
 /// Flutter builds.
@@ -22,8 +24,8 @@ void registerLicences() {
   });
 }
 
-Future<void> showCredits(BuildContext context) => showDialog<void>(
-  context: context,
+Future<void> showCredits(BuildContext screen, LanguageController language) => showDialog<void>(
+  context: screen,
   builder: (context) => AlertDialog(
     backgroundColor: AppColors.surface,
     title: Text(context.l10n.aboutAndCredits),
@@ -31,6 +33,15 @@ Future<void> showCredits(BuildContext context) => showDialog<void>(
     content: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(context.l10n.language),
+        const SizedBox(height: 8),
+        LanguageChoice(
+          onChoose: (chosen) {
+            Navigator.of(context).pop();
+            chooseLanguage(screen, language, chosen);
+          },
+        ),
+        const SizedBox(height: 16),
         Text(context.l10n.creditsAuthor),
         const SizedBox(height: 12),
         Text(context.l10n.creditsScale),

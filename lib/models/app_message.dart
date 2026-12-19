@@ -24,7 +24,12 @@ enum MessageCode {
   chatUnreachable,
   chatUnavailable,
   chatNoReply,
+  chatVisitorLimit,
+  chatVisitorDailyLimit,
+  chatDailyLimit,
+  chatTooLong,
+  chatProblem,
 
-  /// The chat Worker's own explanation.
+  /// The chat Worker's own explanation, in English.
   fromWorker,
 }

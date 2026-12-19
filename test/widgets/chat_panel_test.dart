@@ -10,18 +10,24 @@ import 'package:solar_system_flutter/widgets/chat_panel.dart';
 
 import '../support/app.dart';
 import '../support/fakes.dart';
+import '../support/texts.dart';
 
 void main() {
-  Future<void> showChat(WidgetTester tester, ChatService service) async {
+  Future<void> showChat(WidgetTester tester, ChatService service, {Locale locale = const Locale('en')}) async {
     useScreen(tester, phone);
     final chat = ChatController(service);
     addTearDown(chat.dispose);
-    await tester.pumpWidget(inApp(ChatPanel(controller: chat, selectedPlanet: 'Saturn')));
+    await tester.pumpWidget(
+      inApp(
+        ChatPanel(controller: chat, selectedPlanet: 'Saturn'),
+        locale: locale,
+      ),
+    );
   }
 
-  Future<void> ask(WidgetTester tester, String text) async {
+  Future<void> ask(WidgetTester tester, String text, {String send = 'Send'}) async {
     await tester.enterText(find.byType(TextField), text);
-    await tester.tap(find.byTooltip('Send'));
+    await tester.tap(find.byTooltip(send));
     await tester.pump();
   }
 
@@ -51,6 +57,30 @@ void main() {
     expect(find.text('Torn-apart moons, probably.'), findsOneWidget);
     expect(find.text('The assistant is typing'), findsNothing);
   });
+
+  for (final (locale, texts) in [(const Locale('en'), en), (const Locale('ar'), ar)]) {
+    testWidgets('every message has its own direction in ${locale.languageCode}', (tester) async {
+      const question = 'لماذا المريخ أحمر؟';
+      const answer = 'Because of iron oxide.';
+      final service = FakeChatService((_) => answer);
+      await showChat(tester, service, locale: locale);
+
+      TextDirection? inField() => tester.widget<TextField>(find.byType(TextField)).textDirection;
+      expect(inField(), isNull);
+      await tester.enterText(find.byType(TextField), question);
+      await tester.pump();
+      expect(inField(), TextDirection.rtl);
+
+      await ask(tester, question, send: texts.send);
+      await tester.pumpAndSettle();
+      expect(service.requests.single.language, locale.languageCode);
+      expect(tester.widget<Text>(find.text(question)).textDirection, TextDirection.rtl);
+      expect(tester.widget<Text>(find.text(answer)).textDirection, TextDirection.ltr);
+      // Your own messages are at the end of the line: right, or left in Arabic.
+      final yours = tester.getCenter(find.text(question)).dx;
+      expect(yours, locale.languageCode == 'ar' ? lessThan(195) : greaterThan(195));
+    });
+  }
 
   testWidgets('a new answer is announced, an old one is not', (tester) async {
     await showChat(tester, FakeChatService());

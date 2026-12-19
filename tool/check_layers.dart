@@ -29,6 +29,7 @@ const _allowed = <String, Set<String>>{
   'scene': {'models', 'scene'},
   'render': {'models', 'scene', 'render', 'data', 'theme', _material, _flutter},
   'services': {'models', 'services', 'package:http/', 'package:shared_preferences/', 'package:flutter/services.dart'},
+  'platform': {'models', 'platform', 'package:flutter/foundation.dart', 'package:web/'},
   'state': {'models', 'scene', 'services', 'state', 'package:flutter/foundation.dart'},
   'theme': {'theme', _material, 'package:flutter/services.dart'},
   'l10n': {

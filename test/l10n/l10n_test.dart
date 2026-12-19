@@ -87,7 +87,8 @@ void main() {
     for (final code in MessageCode.values) {
       final message = AppMessage(code, value: '404');
       expect(en.messageText(message), isNotEmpty);
-      if (code != MessageCode.fromWorker) expect(ar.messageText(message), matches(_arabicLetter), reason: code.name);
+      // Also for the Worker's own explanation, which is in English.
+      expect(ar.messageText(message), matches(_arabicLetter), reason: code.name);
     }
     for (final panel in InfoPanel.values) {
       expect(panel.label(ar), matches(_arabicLetter));

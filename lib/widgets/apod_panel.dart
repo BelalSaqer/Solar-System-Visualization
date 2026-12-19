@@ -50,6 +50,8 @@ class _ApodPanelState extends State<ApodPanel> {
 
 class _ApodContent extends StatelessWidget {
   final ApodEntry entry;
+
+  /// For the saved entry: that it is not today's.
   final Widget? notice;
 
   const _ApodContent({required this.entry, this.notice});
@@ -57,6 +59,11 @@ class _ApodContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    // The saved entry has been translated, NASA's own ones are in English.
+    final translated = notice == null ? null : l10n.content.savedPicture;
+    final isForeign = translated == null && l10n.localeName != 'en';
+    Widget nasaText(Widget child) => isForeign ? _InEnglish(child: child) : child;
+    final title = translated?.title ?? entry.title;
     final credit = entry.credit;
     final copyright = entry.copyright;
     const small = TextStyle(color: AppColors.mutedText, fontSize: 13);
@@ -70,7 +77,13 @@ class _ApodContent extends StatelessWidget {
         const SizedBox(height: 16),
         if (entry.imageUrl != null || entry.imageAsset != null)
           // A new entry must not show the old picture while its own loads.
-          _Picture(key: ValueKey(entry.imageAsset ?? entry.imageUrl), entry: entry)
+          _Picture(
+            key: ValueKey(entry.imageAsset ?? entry.imageUrl),
+            entry: entry,
+            title: title,
+            alt: translated?.alt ?? entry.alt,
+            isForeign: isForeign,
+          )
         else if (!entry.isVideo)
           _Notice(icon: Icons.image_not_supported_outlined, text: l10n.apodNoPicture),
         if (entry.isVideo) ...[
@@ -80,28 +93,56 @@ class _ApodContent extends StatelessWidget {
           _NasaButton(url: entry.pageUrl),
         ],
         const SizedBox(height: 16),
-        Semantics(
-          header: true,
-          child: Text(
-            entry.title,
-            style: const TextStyle(color: AppColors.text, fontSize: 19, fontWeight: FontWeight.w600),
+        if (isForeign) ...[Text(l10n.apodEnglishNote, style: small), const SizedBox(height: 12)],
+        nasaText(
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: const TextStyle(color: AppColors.text, fontSize: 19, fontWeight: FontWeight.w600),
+            ),
           ),
         ),
         if (credit != null) ...[const SizedBox(height: 4), Text(l10n.apodCredit(credit), style: small)],
         if (copyright != null) ...[const SizedBox(height: 4), Text(l10n.apodCopyright(copyright), style: small)],
         const SizedBox(height: 12),
-        Text(entry.explanation, style: const TextStyle(color: AppColors.bodyText, fontSize: 15, height: 1.5)),
+        nasaText(
+          Text(
+            translated?.explanation ?? entry.explanation,
+            style: const TextStyle(color: AppColors.bodyText, fontSize: 15, height: 1.5),
+          ),
+        ),
         if (!entry.isVideo) ...[const SizedBox(height: 20), _NasaButton(url: entry.pageUrl)],
       ],
     );
   }
 }
 
+/// English text in an app in another language: from left to right, and marked so
+/// that a screen reader doesn't read it with the voice of the app's language.
+class _InEnglish extends StatelessWidget {
+  final Widget child;
+
+  const _InEnglish({required this.child});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    localeForSubtree: const Locale('en'),
+    child: Directionality(textDirection: TextDirection.ltr, child: child),
+  );
+}
+
 /// Shows the small picture, the full one if that fails, and a note if both do.
 class _Picture extends StatelessWidget {
   final ApodEntry entry;
+  final String title;
+  final String alt;
 
-  const _Picture({super.key, required this.entry});
+  /// Whether [title] and [alt] are in English in an app that is not.
+  final bool isForeign;
+
+  const _Picture({super.key, required this.entry, required this.title, required this.alt, required this.isForeign});
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +159,8 @@ class _Picture extends StatelessWidget {
     return Image(
       image: image,
       fit: BoxFit.contain,
-      semanticLabel: entry.alt.isEmpty ? entry.title : entry.alt,
+      // The description is below: the image itself can't say what language it is in.
+      excludeFromSemantics: true,
       // The same space while loading and after, so the text below doesn't jump.
       frameBuilder: (context, child, frame, _) => Center(
         child: ConstrainedBox(
@@ -127,7 +169,14 @@ class _Picture extends StatelessWidget {
             aspectRatio: 16 / 10,
             child: frame == null
                 ? Center(child: CircularProgressIndicator(semanticsLabel: context.l10n.apodPictureLoading))
-                : child,
+                : Semantics(
+                    container: true,
+                    image: true,
+                    label: alt.isEmpty ? title : alt,
+                    textDirection: isForeign ? TextDirection.ltr : null,
+                    localeForSubtree: isForeign ? const Locale('en') : null,
+                    child: child,
+                  ),
           ),
         ),
       ),
@@ -135,10 +184,7 @@ class _Picture extends StatelessWidget {
         if (fallback != null) return _image(context, fallback);
         return _Notice(
           icon: Icons.broken_image_outlined,
-          text: [
-            context.l10n.apodPictureFailed,
-            if (entry.alt.isNotEmpty) context.l10n.apodItShows(entry.alt),
-          ].join('\n\n'),
+          text: [context.l10n.apodPictureFailed, if (alt.isNotEmpty) context.l10n.apodItShows(alt)].join('\n\n'),
         );
       },
     );

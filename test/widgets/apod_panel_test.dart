@@ -18,6 +18,7 @@ import 'package:solar_system_flutter/theme/app_theme.dart';
 import 'package:solar_system_flutter/widgets/apod_panel.dart';
 
 import '../support/fakes.dart';
+import '../support/texts.dart';
 
 const _image = 'https://assets.science.nasa.gov/content/dam/science/galaxy.jpg';
 const _smallImage = 'https://assets.science.nasa.gov/dynamicimage/assets/science/galaxy.jpg?w=1200';
@@ -47,6 +48,7 @@ void main() {
     bool picturesNeverArrive = false,
     Size size = const Size(390, 844),
     double textScale = 1,
+    Locale locale = const Locale('en'),
   }) async {
     tester.view
       ..physicalSize = size
@@ -65,8 +67,10 @@ void main() {
     try {
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: localizationsDelegatesFor(const Locale('en')),
-          theme: buildAppTheme(),
+          localizationsDelegates: localizationsDelegatesFor(locale),
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: buildAppTheme(locale),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
@@ -153,6 +157,47 @@ void main() {
     expect(find.byType(Image), findsNothing);
     expect(find.text('There is no picture to show here today.'), findsNothing);
     expect(find.text("Today's entry is a video: watch it on NASA's site."), findsOneWidget);
+  });
+
+  group('in Arabic', () {
+    const arabic = Locale('ar');
+
+    testWidgets("NASA's text stays English, from left to right and marked as English", (tester) async {
+      final handle = tester.ensureSemantics();
+      service = FakeApodService(_entry);
+      await showPanel(tester, locale: arabic);
+      expect(find.text(ar.apodEnglishNote), findsOneWidget);
+      expect(find.text('11 ديسمبر 2026'), findsOneWidget);
+
+      for (final text in ['Galaxies in the Furnace', 'Two galaxies collide.']) {
+        final widget = find.textContaining(text);
+        expect(Directionality.of(tester.element(widget)), TextDirection.ltr, reason: text);
+        expect(tester.getTopLeft(widget).dx, 20, reason: text);
+        expect(tester.getSemantics(widget).getSemanticsData().locale, const Locale('en'), reason: text);
+      }
+      final picture = tester.getSemantics(find.bySemanticsLabel('Two galaxies are merging.'));
+      expect(picture.getSemanticsData().locale, const Locale('en'));
+      handle.dispose();
+    });
+
+    testWidgets('the saved entry is translated, with the same numbers', (tester) async {
+      service = FakeApodService.failing();
+      saved = const SavedApodService();
+      await showPanel(tester, locale: arabic);
+      final text = ar.content.savedPicture!;
+      expect(find.text(text.title), findsOneWidget);
+      expect(find.text(text.explanation), findsOneWidget);
+      expect(find.bySemanticsLabel(text.alt), findsOneWidget);
+      expect(find.text(ar.apodEnglishNote), findsNothing);
+      expect(find.text(ar.apodSavedNotice), findsOneWidget);
+      expect(Directionality.of(tester.element(find.text(text.title))), TextDirection.rtl);
+
+      final english = (await tester.runAsync(const SavedApodService().fetchLatest))!;
+      List<String> numbers(String text) => [for (final match in RegExp(r'\d[\d,]*').allMatches(text)) match[0]!];
+      expect(numbers(text.explanation), numbers(english.explanation));
+      expect(numbers(text.alt), numbers(english.alt));
+      expect('\n\n'.allMatches(text.explanation).length, '\n\n'.allMatches(english.explanation).length);
+    });
   });
 
   group('the saved entry', () {

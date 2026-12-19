@@ -19,6 +19,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     for (final weight in ['regular', 'medium', 'bold']) files['roboto-$weight.ttf']!,
   ]);
   await _load('MaterialIcons', [files['materialicons-regular.otf']!]);
+  await _load('LanguageNames', [File('assets/fonts/LanguageNames.ttf')]);
   await prepareLanguage(const Locale('ar'));
   await testMain();
 }

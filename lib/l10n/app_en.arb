@@ -274,5 +274,13 @@
       }
     }
   },
-  "messageChatNoReply": "The assistant didn't send back a reply. Please try again."
+  "messageChatNoReply": "The assistant didn't send back a reply. Please try again.",
+  "messageChatVisitorLimit": "You've reached the chat limit for this hour. Please try again later.",
+  "messageChatVisitorDailyLimit": "You've reached the chat limit for today. It resets at 00:00 UTC.",
+  "messageChatDailyLimit": "The assistant has reached its free limit for today. It resets at 00:00 UTC.",
+  "messageChatTooLong": "The conversation is too long to send.",
+  "messageChatProblem": "The assistant is unavailable right now. Please try again later.",
+  "apodEnglishNote": "NASA's text is available only in English.",
+  "language": "Language",
+  "languageFailed": "The language could not be loaded. Check your connection and try again."
 }

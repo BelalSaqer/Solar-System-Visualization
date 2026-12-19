@@ -14,12 +14,16 @@ class AppContent {
   /// January to December.
   final List<String> months;
 
+  /// The entry of assets/apod/saved.json. Null in its own language, English.
+  final SavedPictureText? savedPicture;
+
   const AppContent({
     required this.planets,
     required this.questions,
     required this.events,
     required this.missions,
     required this.months,
+    this.savedPicture,
   });
 
   String planetName(String planet) => planets[planet]!.name;
@@ -32,6 +36,16 @@ class PlanetText {
   final String wikipediaUrl;
 
   const PlanetText({required this.name, required this.description, required this.funFacts, required this.wikipediaUrl});
+}
+
+class SavedPictureText {
+  final String title;
+  final String explanation;
+
+  /// For people who can't see the picture.
+  final String alt;
+
+  const SavedPictureText({required this.title, required this.explanation, required this.alt});
 }
 
 class EventText {

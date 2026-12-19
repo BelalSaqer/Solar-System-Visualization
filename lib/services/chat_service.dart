@@ -7,8 +7,14 @@ import '../models/chat_turn.dart';
 import 'service_exception.dart';
 
 abstract interface class ChatService {
-  /// Returns the assistant's reply, or throws a [ServiceException].
-  Future<String> send({required String message, required List<ChatTurn> history, String? selectedPlanet});
+  /// Returns the assistant's reply, or throws a [ServiceException]. [language] is
+  /// the app's, for when the language of [message] is unclear.
+  Future<String> send({
+    required String message,
+    required List<ChatTurn> history,
+    String? selectedPlanet,
+    String? language,
+  });
 }
 
 /// Talks to the Cloudflare Worker in `worker/`, which runs the model and limits
@@ -22,13 +28,27 @@ class WorkerChatService implements ChatService {
   /// Long enough for the Worker to try its main model and then the fallback.
   static const _timeout = Duration(seconds: 45);
 
+  /// The Worker's codes (`ErrorCode` in worker/src/validation.ts) that the app has its own text for.
+  static const _codes = {
+    'visitor_limit': MessageCode.chatVisitorLimit,
+    'visitor_daily_limit': MessageCode.chatVisitorDailyLimit,
+    'daily_limit': MessageCode.chatDailyLimit,
+    'conversation_too_long': MessageCode.chatTooLong,
+    'unavailable': MessageCode.chatProblem,
+  };
+
   final http.Client _client;
   final Uri _endpoint;
 
   WorkerChatService(this._client, {Uri? endpoint}) : _endpoint = endpoint ?? Uri.parse(_defaultEndpoint);
 
   @override
-  Future<String> send({required String message, required List<ChatTurn> history, String? selectedPlanet}) async {
+  Future<String> send({
+    required String message,
+    required List<ChatTurn> history,
+    String? selectedPlanet,
+    String? language,
+  }) async {
     final http.Response response;
     try {
       response = await _client
@@ -41,6 +61,7 @@ class WorkerChatService implements ChatService {
                 for (final turn in history) {'role': turn.role.name, 'content': turn.content},
               ],
               'selectedPlanet': ?selectedPlanet,
+              'language': ?language,
             }),
           )
           .timeout(_timeout);
@@ -50,8 +71,9 @@ class WorkerChatService implements ChatService {
 
     final body = _decode(response.body);
     if (response.statusCode != 200) {
-      throw ServiceException(switch (body['error']) {
-        final String error => AppMessage(MessageCode.fromWorker, value: error),
+      throw ServiceException(switch ((_codes[body['code']], body['error'])) {
+        (final code?, _) => AppMessage(code),
+        (_, final String error) => AppMessage(MessageCode.fromWorker, value: error),
         _ => AppMessage(MessageCode.chatUnavailable, value: '${response.statusCode}'),
       });
     }

@@ -13,6 +13,7 @@ import '../services/preferences_store.dart';
 import '../state/apod_controller.dart';
 import '../state/chat_controller.dart';
 import '../state/home_controller.dart';
+import '../state/language_controller.dart';
 import '../state/quiz_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/layout.dart';
@@ -28,6 +29,7 @@ class HomeScreen extends StatefulWidget {
   final ApodService savedApodService;
   final ChatService chatService;
   final PreferencesStore preferences;
+  final LanguageController language;
 
   const HomeScreen({
     super.key,
@@ -35,6 +37,7 @@ class HomeScreen extends StatefulWidget {
     required this.savedApodService,
     required this.chatService,
     required this.preferences,
+    required this.language,
   });
 
   @override
@@ -192,7 +195,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: EdgeInsets.all(gap),
                     child: Align(
                       alignment: isShort ? AlignmentDirectional.topStart : Alignment.topCenter,
-                      child: ControlsBar(orbiting: _home.orbiting, onToggleOrbiting: _home.toggleOrbiting),
+                      child: ControlsBar(
+                        orbiting: _home.orbiting,
+                        onToggleOrbiting: _home.toggleOrbiting,
+                        language: widget.language,
+                      ),
                     ),
                   ),
                 ),

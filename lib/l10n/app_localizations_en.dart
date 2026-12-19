@@ -356,4 +356,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messageChatNoReply => 'The assistant didn\'t send back a reply. Please try again.';
+
+  @override
+  String get messageChatVisitorLimit => 'You\'ve reached the chat limit for this hour. Please try again later.';
+
+  @override
+  String get messageChatVisitorDailyLimit => 'You\'ve reached the chat limit for today. It resets at 00:00 UTC.';
+
+  @override
+  String get messageChatDailyLimit => 'The assistant has reached its free limit for today. It resets at 00:00 UTC.';
+
+  @override
+  String get messageChatTooLong => 'The conversation is too long to send.';
+
+  @override
+  String get messageChatProblem => 'The assistant is unavailable right now. Please try again later.';
+
+  @override
+  String get apodEnglishNote => 'NASA\'s text is available only in English.';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get languageFailed => 'The language could not be loaded. Check your connection and try again.';
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../models/chat_turn.dart';
 import '../theme/app_theme.dart';
+import '../utils/text_direction.dart';
 
 /// One message of the conversation. A screen reader announces a new reply.
 class ChatBubble extends StatelessWidget {
@@ -28,7 +29,11 @@ class ChatBubble extends StatelessWidget {
           liveRegion: isNewReply,
           // Sight tells the two apart by side and colour.
           label: isUser ? context.l10n.chatYou : context.l10n.chatAssistant,
-          child: Text(turn.content, style: const TextStyle(color: AppColors.text, fontSize: 15, height: 1.4)),
+          child: Text(
+            turn.content,
+            textDirection: directionOf(turn.content),
+            style: const TextStyle(color: AppColors.text, fontSize: 15, height: 1.4),
+          ),
         ),
       ),
     );

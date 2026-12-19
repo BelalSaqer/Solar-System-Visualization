@@ -22,21 +22,21 @@ class ChatController extends Controller {
   AppMessage? get error => _error;
 
   /// Sends [text]. Returns false, and does nothing, if it can't be sent now.
-  bool send(String text, {String? selectedPlanet}) {
+  bool send(String text, {String? selectedPlanet, String? language}) {
     final message = text.trim();
     if (message.isEmpty || message.length > maxChatMessageLength || _sending) return false;
     _turns.add(ChatTurn(ChatRole.user, message));
-    _askAboutLastTurn(selectedPlanet);
+    _askAboutLastTurn(selectedPlanet, language);
     return true;
   }
 
   /// Sends the unanswered message again.
-  void retry({String? selectedPlanet}) {
+  void retry({String? selectedPlanet, String? language}) {
     if (_error == null || _sending) return;
-    _askAboutLastTurn(selectedPlanet);
+    _askAboutLastTurn(selectedPlanet, language);
   }
 
-  Future<void> _askAboutLastTurn(String? selectedPlanet) async {
+  Future<void> _askAboutLastTurn(String? selectedPlanet, String? language) async {
     _sending = true;
     _error = null;
     notifyListeners();
@@ -45,6 +45,7 @@ class ChatController extends Controller {
         message: _turns.last.content,
         history: _turns.sublist(0, _turns.length - 1),
         selectedPlanet: selectedPlanet,
+        language: language,
       );
       _turns.add(ChatTurn(ChatRole.assistant, reply));
     } on ServiceException catch (error) {

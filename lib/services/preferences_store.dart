@@ -10,12 +10,19 @@ abstract interface class PreferencesStore {
   Future<String?> loadLastPlanet();
 
   Future<void> saveLastPlanet(String planetName);
+
+  /// As in `AppLanguage.code`. Null until someone chooses a language.
+  Future<String?> loadLanguage();
+
+  Future<void> saveLanguage(String code);
 }
 
 class DevicePreferencesStore implements PreferencesStore {
   // Changing these names would lose what current visitors have stored.
   static const _bestScoreKey = 'best_quiz_score';
   static const _lastPlanetKey = 'last_selected_planet';
+  // web/index.html reads this one too.
+  static const _languageKey = 'language';
 
   @override
   Future<int?> loadBestScore() async => (await SharedPreferences.getInstance()).getInt(_bestScoreKey);
@@ -35,5 +42,13 @@ class DevicePreferencesStore implements PreferencesStore {
   @override
   Future<void> saveLastPlanet(String planetName) async {
     await (await SharedPreferences.getInstance()).setString(_lastPlanetKey, planetName);
+  }
+
+  @override
+  Future<String?> loadLanguage() async => (await SharedPreferences.getInstance()).getString(_languageKey);
+
+  @override
+  Future<void> saveLanguage(String code) async {
+    await (await SharedPreferences.getInstance()).setString(_languageKey, code);
   }
 }

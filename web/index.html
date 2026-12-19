@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -73,6 +73,10 @@
       color: #cbd5e1;
       font-size: 14px;
     }
+    /* Letter spacing tears Arabic letters apart. */
+    :lang(ar) #app-loading p {
+      letter-spacing: 0;
+    }
     @keyframes app-loading-pulse {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.12); }
@@ -84,6 +88,29 @@
     <div class="app-loading-sun"></div>
     <p>Loading Solar System…</p>
   </div>
+  <script>
+    // In the language the app is about to open in, by the rule of startLanguage
+    // in lib/models/app_language.dart. Storage can be blocked; the app then
+    // opens without it too.
+    (function () {
+      function read(get) {
+        try { return get(); } catch (e) { return null; }
+      }
+      var asked = [
+        read(function () { return new URLSearchParams(location.search).get('lang'); }),
+        read(function () { return sessionStorage.getItem('lang'); }),
+        // shared_preferences stores values as JSON.
+        read(function () { return JSON.parse(localStorage.getItem('flutter.language')); }),
+      ].filter(function (code) { return code === 'ar' || code === 'en'; })[0];
+      var device = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+      if ((asked || (/^ar([-_]|$)/i.test(device) ? 'ar' : 'en')) !== 'ar') return;
+      document.documentElement.lang = 'ar';
+      document.title = 'النظام الشمسي';
+      var text = document.querySelector('#app-loading p');
+      text.dir = 'rtl';
+      text.textContent = 'جارٍ تحميل النظام الشمسي…';
+    })();
+  </script>
 
   <!--
     You can customize the "flutter_bootstrap.js" script.
@@ -106,14 +133,9 @@
           if (loader.parentNode) loader.parentNode.removeChild(loader);
         }, 600);
       }
-      var observer = new MutationObserver(function () {
-        if (document.querySelector('flt-glass-pane')) {
-          dismiss();
-          observer.disconnect();
-        }
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-      // Safety net in case the glass-pane element name ever changes.
+      // Not earlier: Arabic still loads its texts and font after the engine has started.
+      window.addEventListener('flutter-first-frame', dismiss);
+      // Safety net in case the name of the event ever changes.
       setTimeout(dismiss, 15000);
     })();
   </script>

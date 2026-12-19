@@ -51,7 +51,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tabQuiz => 'الاختبار';
 
   @override
-  String get tabToday => 'اليوم';
+  String get tabToday => 'صورة اليوم';
 
   @override
   String get tabChat => 'اسأل المساعد';
@@ -324,7 +324,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsNasa =>
-      'صورة اليوم: ناسا، والأشخاص المذكورون مع كل صورة. الصورة التي تظهر عندما تكون خدمة ناسا غير متاحة: «⁨Chasing the Moon\'s Shadow⁩»، ناسا.';
+      'صورة اليوم: ناسا، والأشخاص المذكورون مع كل صورة. الصورة التي تظهر عندما تكون خدمة ناسا غير متاحة: «مطاردة ظل القمر»، ناسا.';
 
   @override
   String get allLicences => 'جميع التراخيص';
@@ -365,4 +365,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get messageChatNoReply => 'لم يرسل المساعد ردًا. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get messageChatVisitorLimit => 'بلغت الحد المسموح به من الرسائل لهذه الساعة. يُرجى المحاولة مرة أخرى لاحقًا.';
+
+  @override
+  String get messageChatVisitorDailyLimit =>
+      'بلغت الحد المسموح به من الرسائل لهذا اليوم. يتجدد الحد عند الساعة 00:00 بالتوقيت العالمي.';
+
+  @override
+  String get messageChatDailyLimit =>
+      'بلغ المساعد حده المجاني لهذا اليوم. يتجدد الحد عند الساعة 00:00 بالتوقيت العالمي.';
+
+  @override
+  String get messageChatTooLong => 'المحادثة أطول من أن تُرسل.';
+
+  @override
+  String get messageChatProblem => 'المساعد غير متاح الآن. يُرجى المحاولة مرة أخرى لاحقًا.';
+
+  @override
+  String get apodEnglishNote => 'نص ناسا متاح بالإنجليزية فقط.';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get languageFailed => 'تعذر تحميل اللغة. تحقق من اتصالك وحاول مرة أخرى.';
 }

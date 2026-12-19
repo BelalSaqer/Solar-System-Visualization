@@ -19,6 +19,7 @@ dependencies:
   material_ui: 1.13.0
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
@@ -28,6 +29,10 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  fonts:
+    - family: LanguageNames
+      fonts:
+        - asset: assets/fonts/LanguageNames.ttf
   # Listed one by one, so the READMEs next to them are not shipped.
   assets:
     - assets/apod/saved.jpg

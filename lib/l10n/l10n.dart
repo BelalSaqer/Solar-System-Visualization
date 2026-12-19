@@ -80,7 +80,12 @@ extension DisplayText on AppLocalizations {
       MessageCode.chatUnreachable => messageChatUnreachable,
       MessageCode.chatUnavailable => messageChatUnavailable(value),
       MessageCode.chatNoReply => messageChatNoReply,
-      MessageCode.fromWorker => value,
+      MessageCode.chatVisitorLimit => messageChatVisitorLimit,
+      MessageCode.chatVisitorDailyLimit => messageChatVisitorDailyLimit,
+      MessageCode.chatDailyLimit => messageChatDailyLimit,
+      MessageCode.chatTooLong => messageChatTooLong,
+      MessageCode.chatProblem => messageChatProblem,
+      MessageCode.fromWorker => localeName == 'en' ? value : messageChatProblem,
     };
   }
 }

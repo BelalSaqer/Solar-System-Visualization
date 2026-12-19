@@ -6,6 +6,7 @@ import 'package:solar_system_flutter/data/planets_data.dart';
 import 'package:solar_system_flutter/data/quiz_data.dart';
 import 'package:solar_system_flutter/l10n/l10n.dart';
 import 'package:solar_system_flutter/main.dart';
+import 'package:solar_system_flutter/models/app_language.dart';
 import 'package:solar_system_flutter/models/historical_event.dart';
 import 'package:solar_system_flutter/services/apod_service.dart';
 import 'package:solar_system_flutter/services/chat_service.dart';
@@ -13,6 +14,7 @@ import 'package:solar_system_flutter/services/preferences_store.dart';
 import 'package:solar_system_flutter/state/apod_controller.dart';
 import 'package:solar_system_flutter/state/chat_controller.dart';
 import 'package:solar_system_flutter/state/home_controller.dart';
+import 'package:solar_system_flutter/state/language_controller.dart';
 import 'package:solar_system_flutter/state/quiz_controller.dart';
 import 'package:solar_system_flutter/theme/app_theme.dart';
 import 'package:solar_system_flutter/widgets/info_sheet.dart';
@@ -37,17 +39,28 @@ void useScreen(WidgetTester tester, Size size, {double textScale = 1}) {
 Future<void> pumpApp(
   WidgetTester tester, {
   Locale locale = const Locale('en'),
+  LanguageController? language,
   ApodService? apod,
   ChatService? chat,
   PreferencesStore? preferences,
 }) async {
+  final store = preferences ?? FakePreferences();
+  final controller =
+      language ??
+      LanguageController(
+        AppLanguage.fromCode(locale.languageCode)!,
+        preferences: store,
+        prepare: (_) async {},
+        endVisit: () {},
+      );
+  if (language == null) addTearDown(controller.dispose);
   await tester.pumpWidget(
     SolarSystemApp(
-      locale: locale,
+      language: controller,
       apodService: apod ?? FakeApodService.failing(),
       savedApodService: FakeApodService.failing(),
       chatService: chat ?? FakeChatService(),
-      preferences: preferences ?? FakePreferences(),
+      preferences: store,
     ),
   );
   await tester.pump();
