@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/planets_data.dart';
 import '../data/quiz_data.dart';
+import '../l10n/l10n.dart';
 import '../models/historical_event.dart';
 import '../services/apod_service.dart';
 import '../services/chat_service.dart';
@@ -75,6 +76,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _selectEvent(HistoricalEvent event) {
     _home.selectEvent(event);
+    final l10n = context.l10n;
+    final text = l10n.content.events[event.id]!;
     final planet = event.relatedPlanet;
     final screen = MediaQuery.sizeOf(context);
     final sceneWidth = screen.width - (hasSidebar(screen) ? TimelineSidebar.width : 0);
@@ -84,13 +87,17 @@ class _HomeScreenState extends State<HomeScreen> {
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: Text('${event.title} (${event.date})${planet == null ? '' : ': flying to $planet'}'),
+          content: Text(
+            planet == null
+                ? l10n.eventWithYear(text.title, event.date)
+                : l10n.eventFlyingTo(text.title, event.date, l10n.content.planetName(planet)),
+          ),
           // Narrow enough to leave the zoom buttons at the right edge free.
           width: min(560, sceneWidth - 2 * 64),
           // A snackbar with an action stays forever unless told otherwise.
           persist: persist,
           showCloseIcon: persist,
-          action: SnackBarAction(label: 'Learn More', onPressed: () => openExternalUrl(context, event.wikipediaUrl)),
+          action: SnackBarAction(label: l10n.learnMore, onPressed: () => openExternalUrl(context, text.wikipediaUrl)),
         ),
       );
   }

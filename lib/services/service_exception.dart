@@ -1,9 +1,11 @@
-/// A service call failed. [message] is written for the user.
+import '../models/app_message.dart';
+
+/// A service call failed. [message] is what to tell the user.
 class ServiceException implements Exception {
-  final String message;
+  final AppMessage message;
 
   const ServiceException(this.message);
 
   @override
-  String toString() => message;
+  String toString() => '$message';
 }

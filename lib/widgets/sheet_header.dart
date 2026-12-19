@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 /// The handle, the tabs and the close button at the top of the sheet. Dragging
@@ -40,7 +41,7 @@ class SheetHeader extends StatelessWidget {
               Expanded(child: _buildTabs()),
               IconButton(
                 onPressed: () => Navigator.of(context).pop(),
-                tooltip: 'Close',
+                tooltip: context.l10n.close,
                 icon: const Icon(Icons.close, color: AppColors.bodyText),
               ),
             ],

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:solar_system_flutter/data/content_en.dart';
 import 'package:solar_system_flutter/data/planets_data.dart';
 import 'package:solar_system_flutter/widgets/planet_info_panel.dart';
 
@@ -15,7 +16,7 @@ void main() {
     expect(find.text('88 Earth days'), findsOneWidget);
     expect(find.text('Surface temperature'), findsOneWidget);
     expect(find.text('4,879 km'), findsOneWidget);
-    for (final fact in planets.first.funFacts) {
+    for (final fact in contentEn.planets['Mercury']!.funFacts) {
       expect(find.text(fact), findsOneWidget);
     }
   });

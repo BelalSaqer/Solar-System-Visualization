@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/chat_turn.dart';
 import '../state/chat_controller.dart';
 import '../theme/app_theme.dart';
@@ -9,9 +10,11 @@ import 'panel_parts.dart';
 
 class ChatPanel extends StatefulWidget {
   final ChatController controller;
-  final String selectedPlanetName;
 
-  const ChatPanel({super.key, required this.controller, required this.selectedPlanetName});
+  /// As in `Planet.name`.
+  final String selectedPlanet;
+
+  const ChatPanel({super.key, required this.controller, required this.selectedPlanet});
 
   @override
   State<ChatPanel> createState() => _ChatPanelState();
@@ -45,7 +48,7 @@ class _ChatPanelState extends State<ChatPanel> {
 
   /// A message that can't be sent now stays in the field.
   void _send() {
-    if (_chat.send(_input.text, selectedPlanet: widget.selectedPlanetName)) _input.clear();
+    if (_chat.send(_input.text, selectedPlanet: widget.selectedPlanet)) _input.clear();
   }
 
   void _scrollToEnd() {
@@ -75,32 +78,30 @@ class _ChatPanelState extends State<ChatPanel> {
   }
 
   Widget _buildConversation() {
+    final l10n = context.l10n;
     final turns = _chat.turns;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
       children: [
-        const PanelTitle('Ask the Astronomy Assistant'),
+        PanelTitle(l10n.chatTitle),
         const SizedBox(height: 8),
         if (turns.isEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'Ask me anything about ${widget.selectedPlanetName}, or space in general.',
+              l10n.chatIntro(l10n.content.planetName(widget.selectedPlanet)),
               style: const TextStyle(color: AppColors.bodyText, fontSize: 16),
             ),
           ),
-        const Text(
-          'Answers come from an AI model and can be wrong.',
-          style: TextStyle(color: AppColors.mutedText, fontSize: 14),
-        ),
+        Text(l10n.chatDisclaimer, style: const TextStyle(color: AppColors.mutedText, fontSize: 14)),
         const SizedBox(height: 16),
         for (final (index, turn) in turns.indexed)
           ChatBubble(turn, isNewReply: index == turns.length - 1 && turn.role == ChatRole.assistant),
         if (_chat.sending) const TypingIndicator(),
         if (_chat.error case final error?)
           ChatFailure(
-            message: error,
-            onRetry: () => _chat.retry(selectedPlanet: widget.selectedPlanetName),
+            message: l10n.messageText(error),
+            onRetry: () => _chat.retry(selectedPlanet: widget.selectedPlanet),
           ),
       ],
     );
@@ -119,7 +120,7 @@ class _ChatPanelState extends State<ChatPanel> {
               minLines: 1,
               maxLines: 4,
               decoration: InputDecoration(
-                hintText: 'Ask about space',
+                hintText: context.l10n.chatHint,
                 hintStyle: const TextStyle(color: AppColors.mutedText),
                 filled: true,
                 fillColor: AppColors.raisedSurface,
@@ -139,7 +140,7 @@ class _ChatPanelState extends State<ChatPanel> {
           const SizedBox(width: 4),
           IconButton.filled(
             onPressed: _chat.sending ? null : _send,
-            tooltip: 'Send',
+            tooltip: context.l10n.send,
             style: IconButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: AppColors.text),
             icon: const Icon(Icons.send, size: 20),
           ),
@@ -161,7 +162,9 @@ class _ChatPanelState extends State<ChatPanel> {
     return Semantics(
       liveRegion: tooLong,
       child: Text(
-        tooLong ? 'Too long: $length of $maxChatMessageLength characters' : '$length of $maxChatMessageLength',
+        tooLong
+            ? context.l10n.chatTooLong(length, maxChatMessageLength)
+            : context.l10n.chatLength(length, maxChatMessageLength),
         style: TextStyle(color: tooLong ? AppColors.errorText : AppColors.mutedText, fontSize: 12),
       ),
     );

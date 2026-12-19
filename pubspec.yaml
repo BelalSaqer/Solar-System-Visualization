@@ -10,8 +10,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   http: ^1.7.0
+  intl: ^0.20.3
   # Replaces flutter/material.dart. Pinned: it is new and still changing.
   material_ui: 1.13.0
   shared_preferences: ^2.5.6
@@ -23,6 +26,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  generate: true
   uses-material-design: true
   # Listed one by one, so the READMEs next to them are not shipped.
   assets:

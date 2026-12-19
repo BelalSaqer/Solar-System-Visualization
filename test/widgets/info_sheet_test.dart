@@ -47,7 +47,7 @@ void main() {
       useScreen(tester, size, textScale: 2);
       for (final panel in InfoPanel.values) {
         await SheetHarness().open(tester, panel);
-        expect(find.byType(SheetHeader), findsOneWidget, reason: panel.label);
+        expect(find.byType(SheetHeader), findsOneWidget, reason: panel.name);
         await tester.tap(find.byTooltip('Close'));
         await tester.pumpAndSettle();
       }
@@ -60,8 +60,8 @@ void main() {
       final handle = tester.ensureSemantics();
       for (final panel in InfoPanel.values) {
         await SheetHarness().open(tester, panel);
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: panel.label);
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: panel.label);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: panel.name);
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: panel.name);
         await tester.tap(find.byTooltip('Close'));
         await tester.pumpAndSettle();
       }
@@ -165,8 +165,8 @@ void main() {
     final handle = tester.ensureSemantics();
     for (final panel in InfoPanel.values) {
       await SheetHarness().open(tester, panel);
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: panel.label);
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: panel.label);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: panel.name);
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: panel.name);
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
     }

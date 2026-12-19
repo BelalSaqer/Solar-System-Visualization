@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../state/quiz_controller.dart';
 import '../theme/app_theme.dart';
 import 'panel_parts.dart';
@@ -17,9 +18,9 @@ class QuizPanel extends StatelessWidget {
       builder: (context, _) => ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
-          const PanelTitle('Solar System Quiz'),
+          PanelTitle(context.l10n.quizTitle),
           const SizedBox(height: 16),
-          _buildProgress(),
+          _buildProgress(context.l10n),
           const SizedBox(height: 16),
           if (controller.finished) QuizScoreCard(controller: controller) else _QuestionCard(controller: controller),
         ],
@@ -28,14 +29,14 @@ class QuizPanel extends StatelessWidget {
   }
 
   /// How many questions are answered.
-  Widget _buildProgress() {
+  Widget _buildProgress(AppLocalizations l10n) {
     final done = controller.index + (controller.answer == null ? 0 : 1);
     return LinearProgressIndicator(
       value: done / controller.questions.length,
       minHeight: 8,
       borderRadius: BorderRadius.circular(8),
       backgroundColor: Colors.white12,
-      semanticsLabel: 'Quiz progress',
+      semanticsLabel: l10n.quizProgress,
     );
   }
 }
@@ -54,6 +55,7 @@ class _QuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final question = controller.question;
     final answer = controller.answer;
     return Column(
@@ -68,10 +70,10 @@ class _QuestionCard extends StatelessWidget {
               spacing: 4,
               children: [
                 Text(
-                  'Question ${controller.index + 1} of ${controller.questions.length}',
+                  l10n.questionOf(controller.index + 1, controller.questions.length),
                   style: const TextStyle(color: AppColors.mutedText, fontSize: 14),
                 ),
-                SectionTitle(question.question),
+                SectionTitle(l10n.content.questions[question.id]!),
               ],
             ),
           ),
@@ -81,14 +83,18 @@ class _QuestionCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: _OptionButton(
-              option: option,
+              option: l10n.content.planetName(option),
               chosen: option == answer,
               // The right option is also marked after a wrong answer.
               revealedAsCorrect: answer != null && option == question.correctAnswer,
               onPressed: answer == null || option == answer ? () => controller.select(option) : null,
             ),
           ),
-        if (answer != null) _Feedback(correct: answer == question.correctAnswer, correctAnswer: question.correctAnswer),
+        if (answer != null)
+          _Feedback(
+            correct: answer == question.correctAnswer,
+            correctAnswer: l10n.content.planetName(question.correctAnswer),
+          ),
         const SizedBox(height: 12),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
@@ -97,11 +103,11 @@ class _QuestionCard extends StatelessWidget {
           children: [
             OutlinedButton(
               onPressed: controller.isFirst ? null : () => _go(context, controller.previous),
-              child: const Text('Previous'),
+              child: Text(l10n.previous),
             ),
             FilledButton(
               onPressed: answer == null ? null : () => _go(context, controller.next),
-              child: Text(controller.isLast ? 'Finish' : 'Next'),
+              child: Text(controller.isLast ? l10n.finish : l10n.next),
             ),
           ],
         ),
@@ -145,8 +151,8 @@ class _OptionButton extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 8,
         children: [
-          if (revealedAsCorrect) const Icon(Icons.check_circle, size: 20, semanticLabel: 'Correct answer:'),
-          if (isWrong) const Icon(Icons.cancel, size: 20, semanticLabel: 'Your answer, wrong:'),
+          if (revealedAsCorrect) Icon(Icons.check_circle, size: 20, semanticLabel: context.l10n.correctAnswerLabel),
+          if (isWrong) Icon(Icons.cancel, size: 20, semanticLabel: context.l10n.yourWrongAnswerLabel),
           Flexible(child: Text(option, textAlign: TextAlign.center)),
         ],
       ),
@@ -173,7 +179,7 @@ class _Feedback extends StatelessWidget {
           ),
           Expanded(
             child: Text(
-              correct ? 'Correct' : 'Not quite: the answer is $correctAnswer',
+              correct ? context.l10n.correct : context.l10n.notQuite(correctAnswer),
               style: const TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),

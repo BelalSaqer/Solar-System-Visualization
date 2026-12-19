@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:solar_system_flutter/l10n/l10n.dart';
 import 'package:solar_system_flutter/models/apod_entry.dart';
+import 'package:solar_system_flutter/models/app_message.dart';
 import 'package:solar_system_flutter/services/apod_service.dart';
 import 'package:solar_system_flutter/services/saved_apod_service.dart';
 import 'package:solar_system_flutter/services/service_exception.dart';
@@ -63,6 +65,7 @@ void main() {
     try {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
           theme: buildAppTheme(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
@@ -203,16 +206,16 @@ void main() {
   });
 
   // Without the saved entry. The service has a test for each of its messages; the panel shows any of them.
-  for (final message in [
-    "Could not reach NASA's site. Check your connection and try again.",
-    "NASA's site took too long to answer. Please try again.",
-    'NASA is getting too many requests right now. Please try again in a few minutes.',
-    "NASA's site has a problem right now. Please try again later.",
-    "NASA's answer could not be read. Please try again later.",
-    'NASA has no picture of the day right now. Please try again later.',
+  for (final (code, message) in const [
+    (MessageCode.nasaUnreachable, "Could not reach NASA's site. Check your connection and try again."),
+    (MessageCode.nasaTimeout, "NASA's site took too long to answer. Please try again."),
+    (MessageCode.nasaBusy, 'NASA is getting too many requests right now. Please try again in a few minutes.'),
+    (MessageCode.nasaProblem, "NASA's site has a problem right now. Please try again later."),
+    (MessageCode.nasaUnreadable, "NASA's answer could not be read. Please try again later."),
+    (MessageCode.nasaEmpty, 'NASA has no picture of the day right now. Please try again later.'),
   ]) {
     testWidgets('after "$message", Retry recovers', (tester) async {
-      service = FakeApodService(() => throw ServiceException(message));
+      service = FakeApodService(() => throw ServiceException(AppMessage(code)));
       await showPanel(tester);
       expect(find.text(message), findsOneWidget);
 

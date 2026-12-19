@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_system_flutter/data/planets_data.dart';
 import 'package:solar_system_flutter/data/quiz_data.dart';
+import 'package:solar_system_flutter/l10n/l10n.dart';
 import 'package:solar_system_flutter/main.dart';
 import 'package:solar_system_flutter/models/historical_event.dart';
 import 'package:solar_system_flutter/services/apod_service.dart';
@@ -46,8 +47,11 @@ Future<void> pumpApp(WidgetTester tester, {ApodService? apod, ChatService? chat,
 }
 
 /// A panel without the solar system behind it.
-Widget inApp(Widget child) => MaterialApp(
+Widget inApp(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
   debugShowCheckedModeBanner: false,
+  locale: locale,
+  supportedLocales: AppLocalizations.supportedLocales,
+  localizationsDelegates: appLocalizationsDelegates,
   theme: buildAppTheme(),
   home: Scaffold(body: child),
 );

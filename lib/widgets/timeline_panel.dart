@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/timeline_data.dart';
+import '../l10n/l10n.dart';
 import '../models/historical_event.dart';
 import '../theme/app_theme.dart';
 import 'panel_parts.dart';
@@ -15,11 +16,6 @@ Color eventTypeColor(HistoricalEventType type) => switch (type) {
 
 Color eventTypeBadgeColor(HistoricalEventType type) => eventTypeColor(type).withValues(alpha: 0.2);
 
-String _typeLabel(HistoricalEventType type) {
-  final name = type.name;
-  return name[0].toUpperCase() + name.substring(1);
-}
-
 class TimelinePanel extends StatelessWidget {
   final ValueChanged<HistoricalEvent> onEventSelect;
 
@@ -30,7 +26,7 @@ class TimelinePanel extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       children: [
-        const PanelTitle('Astronomical Timeline'),
+        PanelTitle(context.l10n.timelineTitle),
         const SizedBox(height: 12),
         for (final (index, event) in historicalEvents.indexed)
           _TimelineEntry(event: event, isLast: index == historicalEvents.length - 1, onTap: () => onEventSelect(event)),
@@ -80,7 +76,7 @@ class _TimelineEntry extends StatelessWidget {
                 child: InkWell(
                   onTap: onTap,
                   borderRadius: BorderRadius.circular(8),
-                  child: Padding(padding: const EdgeInsets.all(8), child: _buildText()),
+                  child: Padding(padding: const EdgeInsets.all(8), child: _buildText(context.l10n)),
                 ),
               ),
             ),
@@ -90,7 +86,8 @@ class _TimelineEntry extends StatelessWidget {
     );
   }
 
-  Widget _buildText() {
+  Widget _buildText(AppLocalizations l10n) {
+    final text = l10n.content.events[event.id]!;
     const bodyStyle = TextStyle(color: AppColors.mutedText, fontSize: 14, height: 1.4);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,20 +100,20 @@ class _TimelineEntry extends StatelessWidget {
           runSpacing: 4,
           children: [
             Text(
-              event.title,
+              text.title,
               style: const TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w600),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(color: eventTypeBadgeColor(event.type), borderRadius: BorderRadius.circular(4)),
               child: Text(
-                _typeLabel(event.type),
+                l10n.eventTypeName(event.type),
                 style: TextStyle(color: eventTypeColor(event.type), fontSize: 12, fontWeight: FontWeight.w500),
               ),
             ),
           ],
         ),
-        Text(event.description, style: bodyStyle),
+        Text(text.description, style: bodyStyle),
       ],
     );
   }

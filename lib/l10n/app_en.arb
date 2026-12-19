@@ -1,0 +1,278 @@
+{
+  "@@locale": "en",
+  "appName": "Solar System Visualization",
+  "retry": "Retry",
+  "close": "Close",
+  "linkFailed": "Couldn't open that link.",
+  "solarSystem": "Solar system",
+  "pause": "Pause",
+  "play": "Play",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "showWholeSystem": "Show the whole system",
+  "tabPlanet": "Planet Info",
+  "tabTimeline": "Timeline",
+  "tabQuiz": "Quiz",
+  "tabToday": "Today",
+  "tabChat": "Ask AI",
+  "quickFacts": "Quick Facts",
+  "distanceFromSun": "Distance from Sun",
+  "orbitalPeriod": "Orbital period",
+  "surfaceTemperature": "Surface temperature",
+  "averageTemperature": "Average temperature",
+  "diameter": "Diameter",
+  "planetDescription": "Description",
+  "funFacts": "Fun Facts",
+  "learnMoreOnWikipedia": "Learn More on Wikipedia",
+  "kilometers": "{number} km",
+  "@kilometers": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "millionKilometers": "{number} million km",
+  "@millionKilometers": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "billionKilometers": "{number} billion km",
+  "@billionKilometers": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "degreesCelsius": "{number}°C",
+  "@degreesCelsius": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "earthDays": "{count, plural, other{{days} Earth days}}",
+  "@earthDays": {
+    "description": "days is count, written with separators.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineTitle": "Astronomical Timeline",
+  "typeDiscovery": "Discovery",
+  "typeMission": "Mission",
+  "typeObservation": "Observation",
+  "typeTheory": "Theory",
+  "selectedEvent": "Selected Event:",
+  "eventWithYear": "{title} ({year})",
+  "@eventWithYear": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "eventFlyingTo": "{title} ({year}): flying to {planet}",
+  "@eventFlyingTo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      },
+      "planet": {
+        "type": "String"
+      }
+    }
+  },
+  "learnMore": "Learn More",
+  "quizTitle": "Solar System Quiz",
+  "quizProgress": "Quiz progress",
+  "questionOf": "Question {number} of {total}",
+  "@questionOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "previous": "Previous",
+  "next": "Next",
+  "finish": "Finish",
+  "correctAnswerLabel": "Correct answer:",
+  "yourWrongAnswerLabel": "Your answer, wrong:",
+  "correct": "Correct",
+  "notQuite": "Not quite: the answer is {answer}",
+  "@notQuite": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "quizComplete": "Quiz Complete!",
+  "yourScore": "Your score: {score} out of {total}",
+  "@yourScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bestScore": "Best score: {score} out of {total}",
+  "@bestScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bestScoreYet": "That's your best score yet!",
+  "scorePerfect": "Perfect score! You're a solar system expert!",
+  "scoreGood": "Good job! Keep learning about our solar system!",
+  "scoreLow": "Keep exploring and learning about our solar system!",
+  "tryAgain": "Try Again",
+  "reviewAnswers": "Review Your Answers",
+  "correctLabel": "Correct:",
+  "wrongLabel": "Wrong:",
+  "yourAnswer": "Your answer: {answer}",
+  "@yourAnswer": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "correctAnswer": "Correct answer: {answer}",
+  "@correctAnswer": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "apodTitle": "Astronomy Picture of the Day",
+  "apodLoading": "Loading today's picture",
+  "apodPictureLoading": "Loading the picture",
+  "apodNoPicture": "There is no picture to show here today.",
+  "apodVideo": "Today's entry is a video: watch it on NASA's site.",
+  "apodCredit": "Credit: {name}",
+  "@apodCredit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apodCopyright": "Copyright: {name}",
+  "@apodCopyright": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apodPictureFailed": "The picture could not be loaded.",
+  "apodItShows": "It shows: {description}",
+  "@apodItShows": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "apodSavedNotice": "Showing a saved picture; NASA's service is unavailable",
+  "tryingAgain": "Trying again…",
+  "viewOnNasa": "View on NASA's site",
+  "chatTitle": "Ask the Astronomy Assistant",
+  "chatIntro": "Ask me anything about {planet}, or space in general.",
+  "@chatIntro": {
+    "placeholders": {
+      "planet": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDisclaimer": "Answers come from an AI model and can be wrong.",
+  "chatHint": "Ask about space",
+  "send": "Send",
+  "chatTooLong": "Too long: {length} of {max} characters",
+  "@chatTooLong": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chatLength": "{length} of {max}",
+  "@chatLength": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chatYou": "You:",
+  "chatAssistant": "Assistant:",
+  "chatTyping": "The assistant is typing",
+  "aboutAndCredits": "About and credits",
+  "creditsAuthor": "Solar System Visualization, by Belal Saqer.",
+  "creditsScale": "Sizes, distances and speeds are not to scale: at true scale most planets would be too small to see.",
+  "creditsTextures": "Sun, planet, Moon and asteroid images: Solar System Scope, CC BY 4.0, resized. The surfaces of Pluto and the asteroids are invented.",
+  "creditsNasa": "Picture of the day: NASA, and the people credited with each picture. The picture shown when NASA is unavailable: \"Chasing the Moon's Shadow\", NASA.",
+  "allLicences": "All licences",
+  "messageNasaBusy": "NASA is getting too many requests right now. Please try again in a few minutes.",
+  "messageNasaProblem": "NASA's site has a problem right now. Please try again later.",
+  "messageNasaRefused": "NASA's site refused the request (HTTP {status}). Please try again later.",
+  "@messageNasaRefused": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "messageNasaUnreachable": "Could not reach NASA's site. Check your connection and try again.",
+  "messageNasaTimeout": "NASA's site took too long to answer. Please try again.",
+  "messageNasaUnreadable": "NASA's answer could not be read. Please try again later.",
+  "messageNasaEmpty": "NASA has no picture of the day right now. Please try again later.",
+  "messageSavedPictureFailed": "The saved picture could not be loaded.",
+  "messageChatUnreachable": "Could not reach the assistant. Check your connection and try again.",
+  "messageChatUnavailable": "The assistant is unavailable right now (HTTP {status}). Please try again later.",
+  "@messageChatUnavailable": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "messageChatNoReply": "The assistant didn't send back a reply. Please try again."
+}

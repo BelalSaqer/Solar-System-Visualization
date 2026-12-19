@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import 'info_sheet.dart';
 
@@ -30,7 +31,7 @@ class PanelButtons extends StatelessWidget {
               spacing: 2,
               children: [
                 Icon(panel.icon, size: 20, color: AppColors.accent),
-                Text(panel.label, style: const TextStyle(fontSize: 12, height: 1.2)),
+                Text(panel.label(context.l10n), style: const TextStyle(fontSize: 12, height: 1.2)),
               ],
             ),
           ),

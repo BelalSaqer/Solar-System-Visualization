@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/historical_event.dart';
 import '../theme/app_theme.dart';
 import 'timeline_panel.dart';
@@ -55,9 +56,9 @@ class _SelectedEvent extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Selected Event:', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(context.l10n.selectedEvent, style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text('${event.title} (${event.date})'),
+            Text(context.l10n.eventWithYear(context.content.events[event.id]!.title, event.date)),
           ],
         ),
       ),

@@ -16,7 +16,7 @@ void main() {
     useScreen(tester, phone);
     final chat = ChatController(service);
     addTearDown(chat.dispose);
-    await tester.pumpWidget(inApp(ChatPanel(controller: chat, selectedPlanetName: 'Saturn')));
+    await tester.pumpWidget(inApp(ChatPanel(controller: chat, selectedPlanet: 'Saturn')));
   }
 
   Future<void> ask(WidgetTester tester, String text) async {

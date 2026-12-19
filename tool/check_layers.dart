@@ -31,9 +31,10 @@ const _allowed = <String, Set<String>>{
   'services': {'models', 'services', 'package:http/', 'package:shared_preferences/', 'package:flutter/services.dart'},
   'state': {'models', 'scene', 'services', 'state', 'package:flutter/foundation.dart'},
   'theme': {_material},
-  'utils': {'utils', _material, 'package:url_launcher/'},
-  'widgets': {'models', 'scene', 'render', 'state', 'data', 'theme', 'utils', 'widgets', _material, _flutter},
-  'screens': {'models', 'data', 'services', 'state', 'theme', 'utils', 'widgets', _material, _flutter},
+  'l10n': {'models', 'data', 'l10n', _material, 'package:flutter_localizations/', 'package:flutter/', 'package:intl/'},
+  'utils': {'utils', 'l10n', _material, 'package:url_launcher/'},
+  'widgets': {'models', 'scene', 'render', 'state', 'data', 'theme', 'utils', 'widgets', 'l10n', _material, _flutter},
+  'screens': {'models', 'data', 'services', 'state', 'theme', 'utils', 'widgets', 'l10n', _material, _flutter},
 };
 const _material = 'package:material_ui/';
 const _flutter = 'package:flutter/';

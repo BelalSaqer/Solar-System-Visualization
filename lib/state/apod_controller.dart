@@ -1,4 +1,5 @@
 import '../models/apod_entry.dart';
+import '../models/app_message.dart';
 import '../services/apod_service.dart';
 import '../services/service_exception.dart';
 import 'controller.dart';
@@ -29,8 +30,7 @@ class ApodSaved extends ApodState {
 
 /// Neither NASA's entry nor the saved one is available.
 class ApodFailed extends ApodState {
-  /// Written for the user.
-  final String message;
+  final AppMessage message;
 
   const ApodFailed(this.message);
 }

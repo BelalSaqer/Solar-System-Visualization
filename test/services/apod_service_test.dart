@@ -5,9 +5,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:solar_system_flutter/l10n/l10n.dart';
 import 'package:solar_system_flutter/models/apod_entry.dart';
 import 'package:solar_system_flutter/services/apod_service.dart';
 import 'package:solar_system_flutter/services/service_exception.dart';
+
+import '../support/texts.dart';
 
 /// Two entries as NASA sent them on 11 December 2026: an image, then a video.
 final _entries = (jsonDecode(File('test/services/apod_entries.json').readAsStringSync()) as List<Object?>)
@@ -31,7 +34,7 @@ void main() {
   }
 
   Matcher failsWith(String text) =>
-      throwsA(isA<ServiceException>().having((error) => error.message, 'message', contains(text)));
+      throwsA(isA<ServiceException>().having((error) => en.messageText(error.message), 'message', contains(text)));
 
   http.Response connectionError() => throw http.ClientException('Connection refused');
 
@@ -117,7 +120,7 @@ void main() {
       await tester.pump(const Duration(seconds: 11));
       expect(error, isNull);
       await tester.pump(const Duration(seconds: 2));
-      expect((error! as ServiceException).message, contains('too long'));
+      expect(en.messageText((error! as ServiceException).message), contains('too long'));
       expect(requests, hasLength(1));
     });
 

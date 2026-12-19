@@ -8,6 +8,7 @@ import 'orbits.dart';
 /// A spacecraft and the curve it flies from Earth's orbit outwards. The curve is
 /// a drawing aid, not the real trajectory.
 class SpaceMission {
+  /// The English name. `AppContent` has the name to show.
   final String name;
   final Color color;
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import 'credits_dialog.dart';
 
@@ -22,11 +23,11 @@ class ControlsBar extends StatelessWidget {
           onPressed: onToggleOrbiting,
           style: sceneButtonStyle,
           icon: Icon(orbiting ? Icons.pause : Icons.play_arrow),
-          label: Text(orbiting ? 'Pause' : 'Play'),
+          label: Text(orbiting ? context.l10n.pause : context.l10n.play),
         ),
         IconButton.outlined(
           onPressed: () => showCredits(context),
-          tooltip: 'About and credits',
+          tooltip: context.l10n.aboutAndCredits,
           style: sceneButtonStyle,
           icon: const Icon(Icons.info_outline),
         ),

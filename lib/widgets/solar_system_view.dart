@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/planet.dart';
 import '../render/solar_system_painter.dart';
 import '../render/texture_store.dart';
@@ -232,7 +233,7 @@ class _SolarSystemViewState extends State<SolarSystemView> with SingleTickerProv
         Semantics(
           container: true,
           explicitChildNodes: true,
-          label: 'Solar system',
+          label: context.l10n.solarSystem,
           child: Focus(
             focusNode: _focusNode,
             onKeyEvent: _onKeyEvent,
@@ -288,6 +289,7 @@ class _SolarSystemViewState extends State<SolarSystemView> with SingleTickerProv
               painter: SolarSystemPainter(
                 scene: _scene,
                 layers: _layers!,
+                content: context.content,
                 selectedPlanet: widget.selectedPlanet.name,
                 onSelectPlanet: widget.onSelectPlanet,
                 textScaler: MediaQuery.textScalerOf(context),

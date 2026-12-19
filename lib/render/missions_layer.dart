@@ -20,6 +20,7 @@ class MissionsLayer {
     List<Planet> planets,
     double simTime,
     TextScaler textScaler,
+    Map<String, String> names,
   ) {
     if (textScaler != _textScaler) {
       _clearLabels();
@@ -44,19 +45,15 @@ class MissionsLayer {
       final marker = place(missionProgress(simTime));
       if (!(Offset.zero & size).contains(marker)) continue;
       canvas.drawCircle(marker, 3, Paint()..color = mission.color);
-      _paintLabel(canvas, size, mission, marker);
+      _paintLabel(canvas, size, names[mission.name]!, mission.color, marker);
     }
   }
 
-  void _paintLabel(Canvas canvas, Size size, SpaceMission mission, Offset marker) {
-    final label = _labels[mission.name] ??= TextPainter(
+  void _paintLabel(Canvas canvas, Size size, String name, Color color, Offset marker) {
+    final label = _labels[name] ??= TextPainter(
       text: TextSpan(
-        text: mission.name,
-        style: TextStyle(
-          color: mission.color,
-          fontSize: 11,
-          shadows: const [Shadow(blurRadius: 3), Shadow(blurRadius: 3)],
-        ),
+        text: name,
+        style: TextStyle(color: color, fontSize: 11, shadows: const [Shadow(blurRadius: 3), Shadow(blurRadius: 3)]),
       ),
       textDirection: TextDirection.ltr,
       textScaler: _textScaler,

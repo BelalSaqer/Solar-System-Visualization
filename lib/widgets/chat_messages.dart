@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/chat_turn.dart';
 import '../theme/app_theme.dart';
 
@@ -26,7 +27,7 @@ class ChatBubble extends StatelessWidget {
         child: Semantics(
           liveRegion: isNewReply,
           // Sight tells the two apart by side and colour.
-          label: isUser ? 'You:' : 'Assistant:',
+          label: isUser ? context.l10n.chatYou : context.l10n.chatAssistant,
           child: Text(turn.content, style: const TextStyle(color: AppColors.text, fontSize: 15, height: 1.4)),
         ),
       ),
@@ -41,12 +42,12 @@ class TypingIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       liveRegion: true,
-      child: const Row(
+      child: Row(
         spacing: 10,
         children: [
-          SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           Expanded(
-            child: Text('The assistant is typing', style: TextStyle(color: AppColors.mutedText)),
+            child: Text(context.l10n.chatTyping, style: const TextStyle(color: AppColors.mutedText)),
           ),
         ],
       ),
@@ -73,7 +74,7 @@ class ChatFailure extends StatelessWidget {
             child: Text(message, style: const TextStyle(color: AppColors.errorText)),
           ),
         ),
-        OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+        OutlinedButton(onPressed: onRetry, child: Text(context.l10n.retry)),
       ],
     );
   }

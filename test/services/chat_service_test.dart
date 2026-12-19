@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:solar_system_flutter/l10n/l10n.dart';
 import 'package:solar_system_flutter/models/chat_turn.dart';
 import 'package:solar_system_flutter/services/chat_service.dart';
 import 'package:solar_system_flutter/services/service_exception.dart';
+
+import '../support/texts.dart';
 
 void main() {
   Future<String> send(Future<http.Response> Function(http.Request) handler) => WorkerChatService(
@@ -14,7 +17,7 @@ void main() {
   ).send(message: 'Hi', history: const [ChatTurn(ChatRole.assistant, 'Welcome')], selectedPlanet: 'Mars');
 
   Matcher failsWith(String text) =>
-      throwsA(isA<ServiceException>().having((e) => e.message, 'message', contains(text)));
+      throwsA(isA<ServiceException>().having((e) => en.messageText(e.message), 'message', contains(text)));
 
   test('sends the format the Worker expects and returns the reply', () async {
     late Object? body;

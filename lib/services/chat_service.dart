@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/app_message.dart';
 import '../models/chat_turn.dart';
 import 'service_exception.dart';
 
@@ -44,18 +45,18 @@ class WorkerChatService implements ChatService {
           )
           .timeout(_timeout);
     } on Exception {
-      throw const ServiceException('Could not reach the assistant. Check your connection and try again.');
+      throw const ServiceException(AppMessage(MessageCode.chatUnreachable));
     }
 
     final body = _decode(response.body);
     if (response.statusCode != 200) {
       throw ServiceException(switch (body['error']) {
-        final String error => error,
-        _ => 'The assistant is unavailable right now (HTTP ${response.statusCode}). Please try again later.',
+        final String error => AppMessage(MessageCode.fromWorker, value: error),
+        _ => AppMessage(MessageCode.chatUnavailable, value: '${response.statusCode}'),
       });
     }
     if (body['reply'] case final String reply when reply.trim().isNotEmpty) return reply;
-    throw const ServiceException("The assistant didn't send back a reply. Please try again.");
+    throw const ServiceException(AppMessage(MessageCode.chatNoReply));
   }
 
   static Map<String, Object?> _decode(String body) {

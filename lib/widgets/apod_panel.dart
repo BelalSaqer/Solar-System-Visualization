@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/apod_entry.dart';
 import '../state/apod_controller.dart';
 import '../theme/app_theme.dart';
@@ -27,10 +28,14 @@ class _ApodPanelState extends State<ApodPanel> {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) => switch (widget.controller.state) {
-        ApodLoading() => const Center(child: CircularProgressIndicator(semanticsLabel: "Loading today's picture")),
+        ApodLoading() => Center(child: CircularProgressIndicator(semanticsLabel: context.l10n.apodLoading)),
         ApodFailed(:final message) => Center(
           child: SingleChildScrollView(
-            child: RetryMessage(icon: Icons.satellite_alt_outlined, message: message, onRetry: widget.controller.retry),
+            child: RetryMessage(
+              icon: Icons.satellite_alt_outlined,
+              message: context.l10n.messageText(message),
+              onRetry: widget.controller.retry,
+            ),
           ),
         ),
         ApodLoaded(:final entry) => _ApodContent(entry: entry),
@@ -51,25 +56,26 @@ class _ApodContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final credit = entry.credit;
     final copyright = entry.copyright;
     const small = TextStyle(color: AppColors.mutedText, fontSize: 13);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       children: [
-        const PanelTitle('Astronomy Picture of the Day'),
+        PanelTitle(l10n.apodTitle),
         if (notice case final notice?) ...[const SizedBox(height: 12), notice, const SizedBox(height: 12)],
         const SizedBox(height: 4),
-        Text(readableDate(entry.date), style: small),
+        Text(l10n.longDate(entry.date), style: small),
         const SizedBox(height: 16),
         if (entry.imageUrl != null || entry.imageAsset != null)
           // A new entry must not show the old picture while its own loads.
           _Picture(key: ValueKey(entry.imageAsset ?? entry.imageUrl), entry: entry)
         else if (!entry.isVideo)
-          const _Notice(icon: Icons.image_not_supported_outlined, text: 'There is no picture to show here today.'),
+          _Notice(icon: Icons.image_not_supported_outlined, text: l10n.apodNoPicture),
         if (entry.isVideo) ...[
           const SizedBox(height: 12),
-          const _Notice(icon: Icons.play_circle_outline, text: "Today's entry is a video: watch it on NASA's site."),
+          _Notice(icon: Icons.play_circle_outline, text: l10n.apodVideo),
           const SizedBox(height: 12),
           _NasaButton(url: entry.pageUrl),
         ],
@@ -81,8 +87,8 @@ class _ApodContent extends StatelessWidget {
             style: const TextStyle(color: AppColors.text, fontSize: 19, fontWeight: FontWeight.w600),
           ),
         ),
-        if (credit != null) ...[const SizedBox(height: 4), Text('Credit: $credit', style: small)],
-        if (copyright != null) ...[const SizedBox(height: 4), Text('Copyright: $copyright', style: small)],
+        if (credit != null) ...[const SizedBox(height: 4), Text(l10n.apodCredit(credit), style: small)],
+        if (copyright != null) ...[const SizedBox(height: 4), Text(l10n.apodCopyright(copyright), style: small)],
         const SizedBox(height: 12),
         Text(entry.explanation, style: const TextStyle(color: AppColors.bodyText, fontSize: 15, height: 1.5)),
         if (!entry.isVideo) ...[const SizedBox(height: 20), _NasaButton(url: entry.pageUrl)],
@@ -120,7 +126,7 @@ class _Picture extends StatelessWidget {
           child: AspectRatio(
             aspectRatio: 16 / 10,
             child: frame == null
-                ? const Center(child: CircularProgressIndicator(semanticsLabel: 'Loading the picture'))
+                ? Center(child: CircularProgressIndicator(semanticsLabel: context.l10n.apodPictureLoading))
                 : child,
           ),
         ),
@@ -129,7 +135,10 @@ class _Picture extends StatelessWidget {
         if (fallback != null) return _image(context, fallback);
         return _Notice(
           icon: Icons.broken_image_outlined,
-          text: ['The picture could not be loaded.', if (entry.alt.isNotEmpty) 'It shows: ${entry.alt}'].join('\n\n'),
+          text: [
+            context.l10n.apodPictureFailed,
+            if (entry.alt.isNotEmpty) context.l10n.apodItShows(entry.alt),
+          ].join('\n\n'),
         );
       },
     );
@@ -151,15 +160,12 @@ class _SavedNotice extends StatelessWidget {
       children: [
         Semantics(
           liveRegion: true,
-          child: const _Notice(
-            icon: Icons.satellite_alt_outlined,
-            text: "Showing a saved picture; NASA's service is unavailable",
-          ),
+          child: _Notice(icon: Icons.satellite_alt_outlined, text: context.l10n.apodSavedNotice),
         ),
         OutlinedButton(
           onPressed: retrying ? null : onRetry,
           style: OutlinedButton.styleFrom(minimumSize: const Size(88, 48)),
-          child: Text(retrying ? 'Trying again…' : 'Retry'),
+          child: Text(retrying ? context.l10n.tryingAgain : context.l10n.retry),
         ),
       ],
     );
@@ -212,26 +218,8 @@ class _NasaButton extends StatelessWidget {
           minimumSize: const Size(88, 48),
         ),
         icon: const Icon(Icons.open_in_new, size: 18),
-        label: const Text("View on NASA's site"),
+        label: Text(context.l10n.viewOnNasa),
       ),
     );
   }
 }
-
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-/// For example "11 December 2026".
-String readableDate(DateTime date) => '${date.day} ${_months[date.month - 1]} ${date.year}';

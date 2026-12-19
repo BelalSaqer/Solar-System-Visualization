@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../utils/external_link.dart';
 
@@ -20,24 +21,18 @@ Future<void> showCredits(BuildContext context) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
     backgroundColor: AppColors.surface,
-    title: const Text('About and credits'),
+    title: Text(context.l10n.aboutAndCredits),
     scrollable: true,
-    content: const Column(
+    content: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Solar System Visualization, by Belal Saqer.'),
-        SizedBox(height: 12),
-        Text('Sizes, distances and speeds are not to scale: at true scale most planets would be too small to see.'),
-        SizedBox(height: 12),
-        Text(
-          'Sun, planet, Moon and asteroid images: Solar System Scope, CC BY 4.0, resized. '
-          'The surfaces of Pluto and the asteroids are invented.',
-        ),
-        SizedBox(height: 12),
-        Text(
-          'Picture of the day: NASA, and the people credited with each picture. '
-          'The picture shown when NASA is unavailable: "Chasing the Moon\'s Shadow", NASA.',
-        ),
+        Text(context.l10n.creditsAuthor),
+        const SizedBox(height: 12),
+        Text(context.l10n.creditsScale),
+        const SizedBox(height: 12),
+        Text(context.l10n.creditsTextures),
+        const SizedBox(height: 12),
+        Text(context.l10n.creditsNasa),
       ],
     ),
     actions: [
@@ -50,10 +45,10 @@ Future<void> showCredits(BuildContext context) => showDialog<void>(
         child: const Text('CC BY 4.0'),
       ),
       TextButton(
-        onPressed: () => showLicensePage(context: context, applicationName: 'Solar System Visualization'),
-        child: const Text('All licences'),
+        onPressed: () => showLicensePage(context: context, applicationName: context.l10n.appName),
+        child: Text(context.l10n.allLicences),
       ),
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l10n.close)),
     ],
   ),
 );

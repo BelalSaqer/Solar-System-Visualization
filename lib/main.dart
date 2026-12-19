@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/l10n.dart';
 import 'screens/home_screen.dart';
 import 'services/apod_service.dart';
 import 'services/chat_service.dart';
@@ -39,7 +40,10 @@ class SolarSystemApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Solar System Visualization',
+      // Arabic joins when its layout, font and language switch are ready.
+      supportedLocales: const [Locale('en')],
+      localizationsDelegates: appLocalizationsDelegates,
+      onGenerateTitle: (context) => context.l10n.appName,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: HomeScreen(

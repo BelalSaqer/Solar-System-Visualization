@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/historical_event.dart';
 import '../state/apod_controller.dart';
 import '../state/chat_controller.dart';
@@ -16,16 +17,23 @@ import 'sheet_header.dart';
 import 'timeline_panel.dart';
 
 enum InfoPanel {
-  planet('Planet Info', Icons.public),
-  timeline('Timeline', Icons.timeline),
-  quiz('Quiz', Icons.quiz_outlined),
-  today('Today', Icons.photo_camera_outlined),
-  chat('Ask AI', Icons.chat_bubble_outline);
+  planet(Icons.public),
+  timeline(Icons.timeline),
+  quiz(Icons.quiz_outlined),
+  today(Icons.photo_camera_outlined),
+  chat(Icons.chat_bubble_outline);
 
-  final String label;
   final IconData icon;
 
-  const InfoPanel(this.label, this.icon);
+  const InfoPanel(this.icon);
+
+  String label(AppLocalizations l10n) => switch (this) {
+    planet => l10n.tabPlanet,
+    timeline => l10n.tabTimeline,
+    quiz => l10n.tabQuiz,
+    today => l10n.tabToday,
+    chat => l10n.tabChat,
+  };
 }
 
 Future<void> showInfoSheet(
@@ -158,7 +166,7 @@ class _InfoSheetState extends State<_InfoSheet> with SingleTickerProviderStateMi
           children: [
             SheetHeader(
               tabs: _tabs,
-              labels: [for (final panel in InfoPanel.values) panel.label],
+              labels: [for (final panel in InfoPanel.values) panel.label(context.l10n)],
               onDragUpdate: _drag,
               onDragEnd: _endDrag,
             ),
@@ -197,6 +205,6 @@ class _InfoSheetState extends State<_InfoSheet> with SingleTickerProviderStateMi
     InfoPanel.timeline => TimelinePanel(onEventSelect: widget.onEventSelect),
     InfoPanel.quiz => QuizPanel(controller: widget.quiz),
     InfoPanel.today => ApodPanel(controller: widget.apod),
-    InfoPanel.chat => ChatPanel(controller: widget.chat, selectedPlanetName: widget.home.selectedPlanet.name),
+    InfoPanel.chat => ChatPanel(controller: widget.chat, selectedPlanet: widget.home.selectedPlanet.name),
   };
 }
