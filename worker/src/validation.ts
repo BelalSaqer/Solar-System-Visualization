@@ -40,6 +40,7 @@ export type ErrorCode =
   | "visitor_limit"
   | "visitor_daily_limit"
   | "daily_limit"
+  | "not_found"
   | "unavailable";
 
 /** A problem with the request itself. The message is safe to show to the user. */
@@ -94,6 +95,20 @@ export function parseChatRequest(text: string): ChatRequest {
         : null,
     language: body.language === "ar" || body.language === "en" ? body.language : null,
   };
+}
+
+/** The day of the entry to translate. Nothing else in the body is read: the text itself comes from NASA. */
+export function parseTranslationRequest(text: string): string {
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new RequestError(400, "Invalid JSON body");
+  }
+  if (!isObject(body) || typeof body.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
+    throw new RequestError(400, "date is required, like 2026-12-19");
+  }
+  return body.date;
 }
 
 /**

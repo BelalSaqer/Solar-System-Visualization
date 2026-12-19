@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import type { Translation } from "./translation";
 
 export const VISITOR_LIMIT = 20;
 export const VISITOR_WINDOW_MS = 60 * 60 * 1000;
@@ -18,6 +19,21 @@ export const VISITOR_DAILY_LIMIT = 40;
 export const DAILY_LIMIT = 300;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Requests for a translation an hour for one visitor. They don't count as messages. */
+export const TRANSLATION_LIMIT = 10;
+
+/** Attempts an hour to translate one entry, so that failures can't use up the free allowance. */
+export const TRANSLATION_ATTEMPTS = 3;
+
+/** How long others wait for a translation that was started, in case it never ends. */
+export const TRANSLATION_CLAIM_MS = 60 * 1000;
+
+/** Only the newest entries are asked for, so older translations are never read again. */
+const TRANSLATION_KEPT_MS = 14 * DAY_MS;
+
+/** "start": the caller must translate. "wait": someone else is at it. */
+export type TranslationClaim = "start" | "wait" | "too_many_attempts";
+
 export type LimitResult = "allowed" | "visitor_limit" | "visitor_daily_limit" | "daily_limit";
 
 /** Who sent a message: see [visitorKeys]. */
@@ -29,13 +45,18 @@ export interface Visitor {
 /**
  * Counts messages in one place, so both limits are checked and updated together
  * and parallel requests cannot slip past. A single instance is enough: the daily
- * limit keeps the traffic tiny.
+ * limit keeps the traffic tiny. It also keeps the translations, so that each is
+ * made once for everyone. They are not in a class of their own, because
+ * `wrangler rollback` can't go back to before a new class.
  */
 export class RateLimiter extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS counters (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires_at INTEGER NOT NULL) WITHOUT ROWID",
+    );
+    ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS translations (date TEXT PRIMARY KEY, title TEXT NOT NULL, explanation TEXT NOT NULL, created_at INTEGER NOT NULL) WITHOUT ROWID",
     );
   }
 
@@ -54,10 +75,46 @@ export class RateLimiter extends DurableObject<Env> {
     this.increment(hourKey, now, now + VISITOR_WINDOW_MS);
     this.increment(visitorDayKey, now, dayStart + DAY_MS);
     this.increment(dayKey, now, dayStart + DAY_MS);
-    if ((await this.ctx.storage.getAlarm()) === null) {
-      await this.ctx.storage.setAlarm(now + VISITOR_WINDOW_MS);
-    }
+    await this.cleanUpBy(now + VISITOR_WINDOW_MS);
     return "allowed";
+  }
+
+  /** Counts one request for a translation. False if the visitor has made too many. */
+  async consumeTranslation(visitor: Visitor, now = Date.now()): Promise<boolean> {
+    const key = `translation-visitor:${visitor.hour}`;
+    if (this.count(key, now) >= TRANSLATION_LIMIT) return false;
+    this.increment(key, now, now + VISITOR_WINDOW_MS);
+    await this.cleanUpBy(now + VISITOR_WINDOW_MS);
+    return true;
+  }
+
+  translation(date: string): Translation | null {
+    const rows = this.ctx.storage.sql
+      .exec<{ title: string; explanation: string }>("SELECT title, explanation FROM translations WHERE date = ?", date)
+      .toArray();
+    return rows[0] ?? null;
+  }
+
+  /** Lets one caller at a time translate an entry. It must then call [saveTranslation] or [releaseTranslation]. */
+  async claimTranslation(date: string, now = Date.now()): Promise<TranslationClaim> {
+    if (this.count(`translating:${date}`, now) > 0) return "wait";
+    const attemptsKey = `translation-attempts:${date}`;
+    if (this.count(attemptsKey, now) >= TRANSLATION_ATTEMPTS) return "too_many_attempts";
+    this.increment(attemptsKey, now, now + VISITOR_WINDOW_MS);
+    this.increment(`translating:${date}`, now, now + TRANSLATION_CLAIM_MS);
+    await this.cleanUpBy(now + VISITOR_WINDOW_MS);
+    return "start";
+  }
+
+  releaseTranslation(date: string): void {
+    this.ctx.storage.sql.exec("DELETE FROM counters WHERE key = ?", `translating:${date}`);
+  }
+
+  saveTranslation(date: string, { title, explanation }: Translation, now = Date.now()): void {
+    const sql = this.ctx.storage.sql;
+    sql.exec("INSERT OR IGNORE INTO translations VALUES (?, ?, ?, ?)", date, title, explanation, now);
+    sql.exec("DELETE FROM translations WHERE created_at <= ?", now - TRANSLATION_KEPT_MS);
+    this.releaseTranslation(date);
   }
 
   /** Deletes expired counters, so visitor addresses are not kept after their window. */
@@ -66,6 +123,11 @@ export class RateLimiter extends DurableObject<Env> {
     sql.exec("DELETE FROM counters WHERE expires_at <= ?", Date.now());
     const next = sql.exec<{ at: number | null }>("SELECT MIN(expires_at) AS at FROM counters").one().at;
     if (next !== null) await this.ctx.storage.setAlarm(next);
+  }
+
+  private async cleanUpBy(time: number): Promise<void> {
+    const alarm = await this.ctx.storage.getAlarm();
+    if (alarm === null || alarm > time) await this.ctx.storage.setAlarm(time);
   }
 
   private count(key: string, now: number): number {
