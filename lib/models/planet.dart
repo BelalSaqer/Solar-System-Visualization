@@ -10,6 +10,8 @@ class Moon {
 }
 
 class Planet {
+  /// The English name. It is also the key by which the app stores, sends and finds
+  /// a planet, so it is the same in every language. `AppContent` has the name to show.
   final String name;
 
   /// In relation to Earth, but not to scale: see `displayBodyRadius`.
@@ -17,7 +19,7 @@ class Planet {
 
   /// Only used for drawing. The real distance is [distanceFromSunKm].
   final double distanceFromSun;
-  final String distanceFromSunKm;
+  final int distanceFromSunKm;
 
   /// In Earth days.
   final double orbitalPeriod;
@@ -52,10 +54,7 @@ class Planet {
 
   /// Drawn until [texture] has arrived, or when it can't be loaded.
   final Color color;
-  final String description;
-  final List<String> funFacts;
   final List<Moon> moons;
-  final String wikipediaUrl;
 
   const Planet({
     required this.name,
@@ -69,9 +68,6 @@ class Planet {
     required this.orbitSpeed,
     required this.startAngleDegrees,
     required this.texture,
-    required this.description,
-    required this.funFacts,
-    required this.wikipediaUrl,
     this.hasSurface = true,
     this.moons = const [],
     this.axialTiltDegrees = 0,

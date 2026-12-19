@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_system_flutter/models/historical_event.dart';
 import 'package:solar_system_flutter/theme/app_theme.dart';
+import 'package:solar_system_flutter/theme/arabic_font.dart';
 import 'package:solar_system_flutter/widgets/timeline_panel.dart';
 
 double contrast(Color a, Color b) {
@@ -12,6 +13,10 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
+  test('English falls back to Roboto before the Arabic font, which has Latin letters too', () {
+    expect(buildAppTheme().textTheme.bodyMedium!.fontFamilyFallback, ['Roboto', arabicFont]);
+  });
+
   // 4.5 is what WCAG asks for normal text.
   test('texts can be read on every surface', () {
     const texts = [AppColors.text, AppColors.bodyText, AppColors.mutedText, AppColors.errorText, AppColors.accent];

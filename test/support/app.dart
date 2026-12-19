@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_system_flutter/data/planets_data.dart';
 import 'package:solar_system_flutter/data/quiz_data.dart';
+import 'package:solar_system_flutter/l10n/l10n.dart';
 import 'package:solar_system_flutter/main.dart';
+import 'package:solar_system_flutter/models/app_language.dart';
 import 'package:solar_system_flutter/models/historical_event.dart';
 import 'package:solar_system_flutter/services/apod_service.dart';
 import 'package:solar_system_flutter/services/chat_service.dart';
@@ -12,6 +14,7 @@ import 'package:solar_system_flutter/services/preferences_store.dart';
 import 'package:solar_system_flutter/state/apod_controller.dart';
 import 'package:solar_system_flutter/state/chat_controller.dart';
 import 'package:solar_system_flutter/state/home_controller.dart';
+import 'package:solar_system_flutter/state/language_controller.dart';
 import 'package:solar_system_flutter/state/quiz_controller.dart';
 import 'package:solar_system_flutter/theme/app_theme.dart';
 import 'package:solar_system_flutter/widgets/info_sheet.dart';
@@ -33,22 +36,43 @@ void useScreen(WidgetTester tester, Size size, {double textScale = 1}) {
 }
 
 /// The solar system never stops moving, so use pump and never pumpAndSettle.
-Future<void> pumpApp(WidgetTester tester, {ApodService? apod, ChatService? chat, PreferencesStore? preferences}) async {
+Future<void> pumpApp(
+  WidgetTester tester, {
+  Locale locale = const Locale('en'),
+  LanguageController? language,
+  ApodService? apod,
+  ChatService? chat,
+  PreferencesStore? preferences,
+}) async {
+  final store = preferences ?? FakePreferences();
+  final controller =
+      language ??
+      LanguageController(
+        AppLanguage.fromCode(locale.languageCode)!,
+        preferences: store,
+        prepare: (_) async {},
+        endVisit: () {},
+      );
+  if (language == null) addTearDown(controller.dispose);
   await tester.pumpWidget(
     SolarSystemApp(
+      language: controller,
       apodService: apod ?? FakeApodService.failing(),
       savedApodService: FakeApodService.failing(),
       chatService: chat ?? FakeChatService(),
-      preferences: preferences ?? FakePreferences(),
+      preferences: store,
     ),
   );
   await tester.pump();
 }
 
 /// A panel without the solar system behind it.
-Widget inApp(Widget child) => MaterialApp(
+Widget inApp(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: buildAppTheme(),
+  locale: locale,
+  supportedLocales: AppLocalizations.supportedLocales,
+  localizationsDelegates: localizationsDelegatesFor(locale),
+  theme: buildAppTheme(locale),
   home: Scaffold(body: child),
 );
 
@@ -80,8 +104,8 @@ class SheetHarness {
     return harness;
   }
 
-  Future<void> open(WidgetTester tester, InfoPanel panel) async {
-    await tester.pumpWidget(inApp(const SizedBox.expand()));
+  Future<void> open(WidgetTester tester, InfoPanel panel, {Locale locale = const Locale('en')}) async {
+    await tester.pumpWidget(inApp(const SizedBox.expand(), locale: locale));
     unawaited(
       showInfoSheet(
         tester.element(find.byType(SizedBox).first),

@@ -1,7 +1,7 @@
 name: solar_system_flutter
 description: An interactive solar system with a space timeline, a quiz, NASA's picture of the day and an AI assistant.
 publish_to: 'none'
-version: 2.0.0+2
+version: 2.1.0+3
 
 environment:
   sdk: ^3.13.0
@@ -10,12 +10,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   http: ^1.7.0
+  intl: ^0.20.3
   # Replaces flutter/material.dart. Pinned: it is new and still changing.
   material_ui: 1.13.0
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
@@ -23,11 +27,20 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  generate: true
   uses-material-design: true
+  fonts:
+    - family: LanguageNames
+      fonts:
+        - asset: assets/fonts/LanguageNames.ttf
   # Listed one by one, so the READMEs next to them are not shipped.
   assets:
     - assets/apod/saved.jpg
     - assets/apod/saved.json
+    - assets/fonts/IBMPlexSansArabic-Bold.ttf
+    - assets/fonts/IBMPlexSansArabic-Regular.ttf
+    - assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+    - assets/fonts/OFL.txt
     - assets/textures/2k_asteroid_1.jpg
     - assets/textures/2k_asteroid_2.jpg
     - assets/textures/2k_asteroid_3.jpg

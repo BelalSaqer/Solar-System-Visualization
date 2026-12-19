@@ -6,6 +6,7 @@ the sources of the astronomy facts in [FACTS.md](FACTS.md).
 - [Architecture](#architecture)
 - [The renderer](#the-renderer)
 - [What happens when](#what-happens-when)
+- [Two languages](#two-languages)
 - [The chat Worker](#the-chat-worker)
 - [Security and privacy](#security-and-privacy)
 - [Platforms](#platforms)
@@ -34,7 +35,9 @@ flowchart TD
 | Folder in `lib/` | Contains | Must not know |
 |---|---|---|
 | `models` | Plain data classes | Anything else |
-| `data` | Planets, quiz, timeline | Anything but the models |
+| `l10n` | Interface texts (`app_en.arb`, `app_ar.arb`) and the code generated from them, loading a language | Widgets, state |
+| `platform` | What differs between the web and the rest: the language of a visit | Widgets, state |
+| `data` | Planets, quiz, timeline: numbers once, texts in `content_en.dart` and `content_ar.dart` | Anything but the models |
 | `scene` | Where things are: camera, orbits, lighting, globes, hit testing | Canvas, widgets |
 | `render` | Painters and texture loading. Takes the Sun and asteroid texture names from `data` | State, services |
 | `services` | `ApodService`, `ChatService`, `PreferencesStore`: an interface and its implementation | Widgets, state |
@@ -70,14 +73,18 @@ Pluto is shortened. Speeds and starting positions are chosen for looks.
 
 ### Measured
 
-Release web builds of version 1 and version 2, on the same laptop (Intel Iris Xe) in Chrome 158, whole system in view,
-three runs of 8 seconds each. Both reach 60 frames per second there. The difference is the time the browser's main
-thread needs per frame, which decides about slower devices:
+Release web builds on the same laptop (Intel Iris Xe) in Chrome 159 on 19 December 2026, whole system in view, all four in
+one session. All reach 60 frames per second there. The difference is the time the browser's main thread needs per frame,
+which decides about slower devices. Median of three runs of 8 seconds, and the lowest and highest run:
 
-| Window | Version 1 | Version 2 |
-|---|---|---|
-| 1440 × 900 | 8.9 to 10.5 ms | 8.3 to 8.9 ms |
-| 390 × 844 | 8.3 to 9.2 ms | 5.3 to 5.5 ms |
+| Window | Version 1 | 2.0.0 | 2.1.0 in English | 2.1.0 in Arabic |
+|---|---|---|---|---|
+| 390 × 844 | 7.5 ms (7.4 to 7.6) | 4.5 ms (4.2 to 4.5) | 4.7 ms (4.4 to 4.8) | 4.8 ms (4.6 to 4.8) |
+| 1440 × 900 | 8.3 ms (8.2 to 8.4) | 5.3 ms (5.1 to 5.4) | 5.4 ms (5.3 to 5.4) | 5.5 ms (5.5 to 5.5) |
+
+`tool/measure_frames.js` measures this; how is written at its top. Only numbers from the same session can be compared. The
+documents of 2.0.0 gave other numbers (8.3 to 10.5 ms for version 1, 5.3 to 8.9 ms for version 2). The script behind them
+was not kept, so they can't be repeated. Version 1 here is commit `f012802`, built with Flutter 3.50.
 
 The textures shrank from 10.2 MB to 1.3 MB.
 
@@ -89,15 +96,31 @@ panel shows an entry that comes with the app, with its own date, a note and a Re
 
 **A chat message** goes to the Worker with the last turns and the selected planet. The Worker checks it, counts it, asks the
 model and returns the answer. If that fails, the reason stays under the message with a Retry button. The text of the reason
-comes from the Worker, which never passes on internal details.
+is the app's own, chosen by the code that the Worker sends.
 
-**Between visits** the device remembers the best quiz score and the last planet. If storage is blocked, the app works without it.
+**Between visits** the device remembers the best quiz score, the last planet and a chosen language. If storage is blocked, the app works without it.
+
+## Two languages
+
+- **Which one.** `?lang=` in the address, then the language of this visit, then the saved choice, then the device's:
+  Arabic if its first language is Arabic, English otherwise (`lib/models/app_language.dart`). `web/index.html` follows the
+  same rule for the loading page. Choosing with the button saves the choice and ends the visit's language.
+- **Loading.** The Arabic texts are a deferred part of the web app (443 KB, 89 KB compressed), and IBM Plex Sans Arabic (487
+  KB, about 220 KB compressed) is loaded with them. English visitors download neither. If the download fails, the app stays
+  in or opens in English.
+- **Facts.** Numbers exist once, in `lib/data/planets_data.dart`. A test compares the numbers inside every Arabic sentence
+  with the English one. English names of planets are ids: they are what is stored and what the Worker gets.
+- **Right to left.** Layouts use start and end instead of left and right. The scene, dragging and the arrow keys are not
+  mirrored. Chat messages and the input field take their direction from their first letter. NASA's texts stay in English,
+  from left to right, and are marked as English for screen readers.
+- **Changing a text.** Edit both `.arb` files and run `flutter gen-l10n`. CI fails if the generated code is not current.
 
 ## The chat Worker
 
 Described in [worker/README.md](../worker/README.md): request format, limits, models, deployment. In short: no API key, a
 Durable Object counts 20 messages an hour and 40 a day per visitor and 300 a day in total, and a fallback model answers if the main one is
-retired or unavailable.
+retired or unavailable. Arabic questions have their own fallback. The app sends its language; every error has a `code`, so that
+the app can show it in its own words.
 
 ## Security and privacy
 
@@ -110,12 +133,12 @@ retired or unavailable.
 
 | To | What | Kept |
 |---|---|---|
-| The chat Worker and Workers AI | Messages, up to 10 earlier turns, the selected planet's name | Not stored by this project |
+| The chat Worker and Workers AI | Messages, up to 10 earlier turns, the selected planet's name, the app's language | Not stored by this project |
 | The chat Worker | IP address (IPv6: the first half), to count messages | Deleted when its hour is over |
 | NASA | A normal web request when the tab is opened | Decided by NASA |
 | Google (Firebase Hosting, fonts, Flutter's engine) | Normal web requests | Decided by Google |
 
-There are no accounts, cookies or analytics. The best score and last planet stay on the device.
+There are no accounts, cookies or analytics. The best score, the last planet and the chosen language stay on the device.
 
 ## Platforms
 
@@ -135,8 +158,9 @@ There is no store release. The Android release build is signed with the debug ke
 | `test/scene`, `test/render` | Projection, camera, lighting, globes, rings, belt, depth order, texture retries |
 | `test/state`, `test/services` | Controllers and services with a fake network and fake storage |
 | `test/widgets`, `test/screens` | Every panel and the home screen at 390 × 844, 844 × 390 and 1440 × 900, with normal and double text size |
-| `test/theme`, `test/data` | Contrast of at least 4.5, and the facts |
-| `test/golden` | Pictures of the key panels, made and compared on Windows only |
+| `test/theme`, `test/data` | Contrast of at least 4.5, the facts, and the same numbers in both languages |
+| `test/l10n` | Arabic at all three sizes, with normal and double text size; switching the language |
+| `test/golden` | Pictures of the key panels in both languages, made and compared on Windows only |
 | `worker/test`, `tool/*.test.mjs` | The Worker with its real Durable Object and a fake model; the live check |
 
 ```bash
@@ -146,13 +170,14 @@ flutter test --coverage; dart run tool/coverage.dart
 cd worker; npm ci; npm test
 ```
 
-On 11 December 2026: 249 tests and 8 golden pictures for the app, 62 for the Worker and 9 for the live check, all passing.
-Line coverage of `lib/` is 93.3 % of 1,735 lines; the data files hold no code to run and are checked by `test/data`.
+On 19 December 2026: 325 tests for the app, 16 of them golden pictures, 74 for the Worker and 9 for the live check, all passing.
+Line coverage of `lib/` is 93.2 % of 1,998 lines, without the generated texts; the data files hold no code to run and are checked by `test/data`.
 
-The final web build was also used by a script that acts like a person (`tap` only on buttons fully on screen, real drags,
+The web build of 2.0.0 was also used by a script that acts like a person (`tap` only on buttons fully on screen, real drags,
 pinches and the mouse wheel, a screenshot after each step) at 390 × 844, 844 × 390 and 1440 × 900: turning and zooming,
 a planet, the timeline, the whole quiz, the picture of the day, one chat message to the live Worker, and the picture of
-the day with NASA blocked, then reachable again.
+the day with NASA blocked, then reachable again. The build of 2.1.0 was used the same way in both languages at the three sizes:
+every panel, the whole quiz, a question to a local copy of the Worker, switching the language and a new visit.
 
 The Android build and the Worker's model calls are not covered by automated tests on real hardware or a real account.
 
@@ -163,7 +188,7 @@ What can change without anything changing here.
 | Service | Used for | Licence and terms | If it goes away | How to replace it |
 |---|---|---|---|---|
 | [NASA APOD](https://apod.nasa.gov/apod/astropix.html), `science.nasa.gov/wp-json/wp/v2/apod-basic` | Picture of the day | No key. Not documented as a public API. NASA's own pictures are generally free to use with credit; others belong to the people named in the entry, whom the app shows | The app shows its bundled picture with a note | Another class that implements `ApodService` (`lib/services/apod_service.dart`). The bundled entry: [assets/apod/README.md](../assets/apod/README.md) |
-| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) | Chat answers | Workers Free: 10,000 Neurons a day. Each model's licence is on its [Cloudflare page](https://developers.cloudflare.com/workers-ai/models/) | If the main model goes, the fallback model answers. If both go, the panel says so and offers Retry | `CHAT_MODEL` and `CHAT_FALLBACK_MODEL` in `worker/wrangler.toml`, then `npx wrangler deploy` |
+| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) | Chat answers | Workers Free: 10,000 Neurons a day. Each model's licence is on its [Cloudflare page](https://developers.cloudflare.com/workers-ai/models/) | If the main model goes, the fallback model answers. If both go, the panel says so and offers Retry | `CHAT_MODEL`, `CHAT_FALLBACK_MODEL` and `CHAT_FALLBACK_MODEL_AR` in `worker/wrangler.toml`, then `npx wrangler deploy` |
 | [Cloudflare Workers and Durable Objects](https://developers.cloudflare.com/workers/platform/pricing/) | Runs the chat, counts messages | Workers Free: 100,000 requests a day | Only the chat stops | Any server with the same request format. Its address: build with `--dart-define=CHAT_ENDPOINT=...` |
 | [Firebase Hosting](https://firebase.google.com/docs/hosting) | Serves the web app | Spark plan: 360 MB of traffic a day | The site is offline | `build/web` is static and runs on any web host. Adjust the headers (`firebase.json`) and the allowed origins (`worker/src/cors.ts`) |
 | Google's servers for fonts and CanvasKit (`fonts.gstatic.com`, `www.gstatic.com`) | Flutter's web engine loads its drawing code and Roboto there | Roboto: SIL Open Font License or Apache 2.0, by version; CanvasKit: BSD | The web app doesn't start without CanvasKit | Add `--no-web-resources-cdn` to the build, which then serves its own copy, and bundle Roboto as an asset. Not done now, because it would use much of the free traffic |
@@ -196,6 +221,7 @@ The site answers with `Cache-Control: no-cache` for the page and its scripts, so
 |---|---|---|---|
 | All 15 images in `assets/textures/` | [Solar System Scope](https://www.solarsystemscope.com/textures/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), 14 of them made smaller | Sun, planets, Moon, Saturn's rings, asteroid belt |
 | `assets/apod/saved.jpg` | NASA, "Chasing the Moon's Shadow" | [NASA's media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/), not subject to copyright in the United States | Picture of the day while NASA is unavailable |
+| IBM Plex Sans Arabic in `assets/fonts/`, and `LanguageNames.ttf`, cut from it | IBM | [SIL Open Font License 1.1](../assets/fonts/OFL.txt) | Arabic texts |
 
-The repository's `LICENSE` does not cover these images. [assets/textures/README.md](../assets/textures/README.md) lists the
+The repository's `LICENSE` does not cover these files. [assets/textures/README.md](../assets/textures/README.md) lists the
 original file names, and [assets/apod/README.md](../assets/apod/README.md) the source of NASA's picture.

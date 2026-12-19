@@ -10,9 +10,10 @@ export const VISITOR_WINDOW_MS = 60 * 60 * 1000;
 export const VISITOR_DAILY_LIMIT = 40;
 
 /**
- * Messages a day for everyone together. The longest message this Worker can send
- * costs about 30 Neurons (1,500 tokens in, 600 out), so 300 of them stay inside
- * the free 10,000 even in the worst case.
+ * Messages a day for everyone together. A usual one costs 3 to 8 of the 10,000
+ * free Neurons a day. The longest possible one costs about 30 in English and 37
+ * in Arabic: 300 of those would use the allowance up a little early, and the
+ * model then refuses with an error that the app explains. See README.md.
  */
 export const DAILY_LIMIT = 300;
 const DAY_MS = 24 * 60 * 60 * 1000;

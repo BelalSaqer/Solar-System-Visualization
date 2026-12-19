@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'arabic_font.dart';
+
 /// Every text colour here has a contrast of at least 4.5:1 on [background] and [surface].
 abstract final class AppColors {
   static const Color background = Color(0xFF05050A);
@@ -39,8 +41,30 @@ final ButtonStyle sceneButtonStyle = ButtonStyle(
   shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
 );
 
-ThemeData buildAppTheme() {
+/// The font for text that doesn't take its style from the theme: [arabicFont] in
+/// Arabic, otherwise null for the default.
+String? ownFontOf(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar' ? arabicFont : null;
+
+ThemeData buildAppTheme([Locale locale = const Locale('en')]) {
   final base = ThemeData.dark(useMaterial3: true);
+  final isArabic = locale.languageCode == 'ar';
+  // Arabic letters are joined, so any space between them tears them apart, and
+  // their marks need more room above and below.
+  final sizes = isArabic
+      ? base.typography.tall.apply(letterSpacingFactor: 0, heightFactor: 1.1)
+      : base.typography.englishLike;
+  // With the sizes in both languages: Flutter can't fade a button from a style
+  // that has them to one that hasn't, and it does so when the language changes.
+  // The fallback draws the Arabic letters during the first half of that.
+  final textTheme = sizes.merge(
+    base.textTheme.apply(
+      bodyColor: AppColors.text,
+      displayColor: AppColors.text,
+      fontFamily: isArabic ? arabicFont : null,
+      // Roboto first: on the web it stands in for the system's font, which is not there.
+      fontFamilyFallback: const ['Roboto', arabicFont],
+    ),
+  );
   return base.copyWith(
     // The defaults on computers shrink buttons below 48 pixels, but many of those have a touch screen.
     visualDensity: VisualDensity.standard,
@@ -52,7 +76,7 @@ ThemeData buildAppTheme() {
       secondary: AppColors.accent,
       surface: AppColors.surface,
     ),
-    textTheme: base.textTheme.apply(bodyColor: AppColors.text, displayColor: AppColors.text),
+    textTheme: textTheme,
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
@@ -60,7 +84,7 @@ ThemeData buildAppTheme() {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.raisedSurface,
-      contentTextStyle: base.textTheme.bodyMedium?.copyWith(color: AppColors.text),
+      contentTextStyle: textTheme.bodyMedium,
       actionTextColor: AppColors.accent,
       closeIconColor: AppColors.text,
     ),

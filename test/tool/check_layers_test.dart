@@ -17,6 +17,14 @@ void main() {
     );
   });
 
+  test('lets widgets use the texts, and keeps the layers below free of them', () {
+    const texts = "import '../l10n/l10n.dart';";
+    expect(layerViolations('widgets/a.dart', texts), isEmpty);
+    for (final layer in ['models', 'data', 'scene', 'render', 'services', 'state']) {
+      expect(layerViolations('$layer/a.dart', texts), hasLength(1), reason: layer);
+    }
+  });
+
   test('refuses a folder nobody wrote rules for', () {
     expect(layerViolations('helpers/a.dart', ''), hasLength(1));
   });

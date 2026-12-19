@@ -2,6 +2,7 @@
 
 An interactive solar system in Flutter. Turn and tilt it, zoom with a pinch, the wheel or the buttons, tap a planet to fly
 to it, follow a timeline of astronomy, take a ten-question quiz, read NASA's picture of the day and ask an AI assistant.
+In English and Arabic.
 
 [![Live app](https://img.shields.io/badge/live%20app-solar--system--3d--viz.web.app-111111?style=flat-square)](https://solar-system-3d-viz.web.app)
 ![Flutter](https://img.shields.io/badge/Flutter-Web%20%C2%B7%20Windows%20%C2%B7%20Android-02569B?style=flat-square&logo=flutter&logoColor=white)
@@ -21,20 +22,29 @@ to it, follow a timeline of astronomy, take a ten-question quiz, read NASA's pic
 
 ![A phone held sideways, close to Saturn](screenshots/mobile-sideways.png)
 
-The screenshots come from the final web build, taken during the browser check described below.
+| In Arabic | Planet | Timeline | Quiz | Saved picture | Ask AI |
+|---|---|---|---|---|---|
+| ![The system on a phone, in Arabic](screenshots/ar-mobile-overview.png) | ![Saturn's facts in Arabic](screenshots/ar-planet-info.png) | ![The timeline in Arabic, its line on the right](screenshots/ar-timeline.png) | ![Quiz result in Arabic](screenshots/ar-quiz.png) | ![The saved picture with its text in Arabic](screenshots/ar-apod-saved.png) | ![An Arabic answer from the assistant](screenshots/ar-chat.png) |
+
+![The whole system on a desktop in Arabic: the timeline is on the left, the planets are where they were](screenshots/ar-desktop-overview.png)
+
+The screenshots come from the release build of 2.1.0, except "Picture of the day", which is from 2.0.0.
 
 ## What it does
 
 - **The scene.** The Sun, eight planets, Pluto, the Moon, Saturn's rings, 240 asteroids and the paths of Voyager 1 and
   New Horizons, with textures, light from the Sun, axial tilt and spin. Drawn with Flutter's `Canvas`, no 3D engine.
   It fits the free part of the screen in portrait and landscape, and keeps the chosen planet in view while you turn.
+- **English and Arabic.** The "ع / EN" button switches the language at once and keeps the quiz, the chat and the camera.
+  In Arabic the whole interface runs from right to left; the solar system itself is not mirrored. The app opens in Arabic
+  on an Arabic device, and `?lang=ar` or `?lang=en` in the address chooses for one visit.
 - **Planet facts.** Every number and claim is listed with its source in [docs/FACTS.md](docs/FACTS.md).
 - **Timeline** of 13 events, as a sidebar on wide screens. Choosing one flies the camera to its planet.
 - **Quiz** of 10 questions with a review of the answers. The best score stays on the device.
 - **Picture of the day**, fetched from NASA without an API key. When NASA can't be reached, a saved entry is shown with its
-  own date, a note and a Retry button.
+  own date, a note and a Retry button. NASA's texts are in English.
 - **Ask AI:** a chat through a Cloudflare Worker that knows which planet is selected. A fallback model answers if the main
-  one is retired or unavailable.
+  one is retired or unavailable, with a model of its own for Arabic.
 - **Accessibility:** names for screen readers, touch targets of at least 48 px, contrast of at least 4.5:1, text up to
   twice the size, and the planets stand still when the system asks for less motion.
 
@@ -56,25 +66,26 @@ flowchart LR
 
 ## Numbers
 
-Measured on 11 December 2026.
+Measured on 19 December 2026.
 
 | | |
 |---|---|
-| Tests | 249 for the app, 8 golden pictures, 62 for the Worker, 9 for the weekly live check |
-| Line coverage of `lib/` | 93.3 % of 1,735 lines |
+| Tests | 325 for the app, 16 of them golden pictures, 74 for the Worker, 9 for the weekly live check |
+| Line coverage of `lib/` | 93.2 % of 1,998 lines |
 | Analyzer | strict settings, 0 issues |
-| Main-thread time per frame, web, 390 × 844 | 5.3 to 5.5 ms (version 1: 8.3 to 9.2 ms) |
-| Main-thread time per frame, web, 1440 × 900 | 8.3 to 8.9 ms (version 1: 8.9 to 10.5 ms) |
+| Main-thread time per frame, web, 390 × 844 | 4.7 ms (version 1: 7.5 ms) |
+| Main-thread time per frame, web, 1440 × 900 | 5.4 ms (version 1: 8.3 ms) |
 | Textures | 1.3 MB (version 1: 10.2 MB) |
+| Extra download for Arabic | 0.3 MB compressed, only in Arabic |
 
-Frame times are from release builds in Chrome on an Intel Iris Xe laptop, three runs of 8 seconds each. Both versions
-reach 60 frames per second there.
+Frame times are from `tool/measure_frames.js`: release builds in Chrome 159 on an Intel Iris Xe laptop, all measured in
+one session, the median of three runs of 8 seconds. Both versions reach 60 frames per second there.
 
 ## Platforms
 
 | Platform | State |
 |---|---|
-| Web | Built in CI. Checked in Chrome at 390 × 844, 844 × 390 and 1440 × 900 |
+| Web | Built in CI. Checked in Chrome at 390 × 844, 844 × 390 and 1440 × 900, in both languages |
 | Windows | Built in CI, started and looked at by hand |
 | Android | Built in CI. **Not tried on a device** |
 | iOS, macOS, Linux | **Not built and not checked.** The project files are there, nothing more |
@@ -85,6 +96,8 @@ A script used the final web build the way a person would. It tapped only buttons
 pinched, used the mouse wheel and took a screenshot after each step, at all three sizes. It turned and zoomed the system,
 opened a planet, chose a timeline event, finished the quiz, opened the picture of the day and sent one chat message to the
 live Worker. With NASA blocked it saw the saved picture, and after NASA was reachable again, Retry brought today's back.
+That was 2.0.0. For 2.1.0 a shorter one went through every panel in both languages at the same sizes, finished the quiz,
+asked the chat a question (through a local copy of the Worker), switched the language and opened the app again.
 
 ## Run it
 
@@ -122,6 +135,7 @@ web app is hosted on Firebase Hosting.
   uses four invented maps from the same set for them. Details: [assets/textures/README.md](assets/textures/README.md).
 - **Picture of the day:** NASA's [Astronomy Picture of the Day](https://apod.nasa.gov/apod/).
   Each entry is shown with its credit. The saved entry is a NASA picture; see [assets/apod/README.md](assets/apod/README.md).
+- **Arabic font:** [IBM Plex Sans Arabic](https://fonts.google.com/specimen/IBM+Plex+Sans+Arabic), SIL Open Font License.
 - The app shows the same credits under its ⓘ button.
 
 ## License

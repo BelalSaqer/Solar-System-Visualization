@@ -16,14 +16,19 @@ no secret, and everything it uses is on the Workers Free plan.
 
 ```http
 POST /
-{ "message": "Why is Mars red?", "history": [{ "role": "user", "content": "..." }], "selectedPlanet": "Mars" }
+{ "message": "Why is Mars red?", "history": [{ "role": "user", "content": "..." }], "selectedPlanet": "Mars", "language": "ar" }
 
 200 { "reply": "..." }
-4xx / 5xx { "error": "text that can be shown to the user" }
+4xx / 5xx { "error": "English text that can be shown to the user", "code": "daily_limit" }
 ```
 
 Only `message` is required, up to 500 characters. From `history`, the last 10 turns are used
 and each is cut to 500 characters. A `selectedPlanet` the app does not know is ignored.
+`language` is the app's, `ar` or `en`: the model answers in the language of the question, and in
+this one if that is unclear. Anything else is ignored, as in versions before 2.1, which send none.
+
+The app shows its own text for each `code`, so that it is in the user's language. The codes are
+in `src/validation.ts`.
 
 | Status | When |
 |---|---|
@@ -55,22 +60,36 @@ which the app reads from its chat service.
 
 ## Change the model
 
-Cloudflare retires models from time to time. Both models are named in `wrangler.toml`:
+Cloudflare retires models from time to time. The models are named in `wrangler.toml`:
 
 | Setting | Model | Used |
 |---|---|---|
 | `CHAT_MODEL` | `@cf/google/gemma-4-26b-a4b-it` | Always first |
 | `CHAT_FALLBACK_MODEL` | `@cf/zai-org/glm-4.7-flash` | Once per message, if the first is retired, unknown, not allowed, out of capacity or sends an empty answer |
+| `CHAT_FALLBACK_MODEL_AR` | `@cf/meta/llama-4-scout-17b-16e-instruct` | Instead of `CHAT_FALLBACK_MODEL` when the question is in Arabic. Its answers stop at 300 tokens, the others at 600 |
 
 To replace one, change it there and deploy. The Worker reads both reply formats that Workers
 AI models use. When the fallback answers, the Worker logs `fallback_model_answered` and the
 `X-Chat-Model` header of the reply starts with `fallback`. The weekly live check reports that.
 
-The daily limit of 300 assumes about 30 Neurons for the longest possible message, with either
-model, which stays inside the free 10,000. That holds for English: 500 characters are about 125
-tokens. Text in scripts like Chinese can take one token per character and cost about twice as
-much. If the allowance runs out, Workers AI refuses further calls until 00:00 UTC (error 3036)
-and the app says so. Nobody is billed.
+A question is in Arabic if it has Arabic letters, or no letters at all while the app is in Arabic.
+It has its own fallback because GLM 4.7 Flash invented words and got facts wrong in two of three Arabic
+answers in December 2026. Llama 4 Scout answered the same three questions clearly. To try another model,
+set it as `CHAT_MODEL` for one local run: `npx wrangler dev --var CHAT_MODEL:<model>`.
+
+Measured in December 2026 with Arabic questions, which cost more than English ones:
+
+| Model | Short question | Longest possible, with a full history |
+|---|---|---|
+| Gemma 4 26B | 3 to 5 Neurons | about 37 |
+| GLM 4.7 Flash | 4 to 8 | about 36 |
+| Llama 4 Scout | 10 to 12 | about 87 |
+
+So the free 10,000 Neurons cover the daily limit of 300 messages, with two exceptions: a day with nearly
+only the longest messages, in Arabic or in a script like Chinese, which can take one token per character;
+and a day when Gemma is down and more than about 115 of the longest messages are in Arabic. If the
+allowance runs out, Workers AI refuses further calls until 00:00 UTC (error 3036) and the app says so.
+Nobody is billed.
 
 A visitor is an IP address. IPv6 addresses are counted by their first 64 bits for the hour and
 48 bits for the day, because one customer often gets a whole block. Several people behind one

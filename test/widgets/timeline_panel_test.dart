@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:solar_system_flutter/data/content_en.dart';
 import 'package:solar_system_flutter/data/timeline_data.dart';
 import 'package:solar_system_flutter/models/historical_event.dart';
 import 'package:solar_system_flutter/widgets/timeline_panel.dart';
@@ -14,7 +15,7 @@ void main() {
     await tester.pumpWidget(inApp(TimelinePanel(onEventSelect: selected.add)));
 
     for (final event in historicalEvents) {
-      await tester.tap(find.text(event.title));
+      await tester.tap(find.text(contentEn.events[event.id]!.title));
     }
     expect(selected, historicalEvents);
   });

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
 /// Zoom for people without a wheel or a second finger, and the way back to the
@@ -22,9 +23,9 @@ class ZoomButtons extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 8,
           children: [
-            _button(Icons.add, 'Zoom in', onZoomIn),
-            _button(Icons.remove, 'Zoom out', onZoomOut),
-            _button(Icons.zoom_out_map, 'Show the whole system', onReset),
+            _button(Icons.add, context.l10n.zoomIn, onZoomIn),
+            _button(Icons.remove, context.l10n.zoomOut, onZoomOut),
+            _button(Icons.zoom_out_map, context.l10n.showWholeSystem, onReset),
           ],
         ),
       ),

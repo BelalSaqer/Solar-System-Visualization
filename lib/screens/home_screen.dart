@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/planets_data.dart';
 import '../data/quiz_data.dart';
+import '../l10n/l10n.dart';
 import '../models/historical_event.dart';
 import '../services/apod_service.dart';
 import '../services/chat_service.dart';
@@ -12,6 +13,7 @@ import '../services/preferences_store.dart';
 import '../state/apod_controller.dart';
 import '../state/chat_controller.dart';
 import '../state/home_controller.dart';
+import '../state/language_controller.dart';
 import '../state/quiz_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/layout.dart';
@@ -27,6 +29,7 @@ class HomeScreen extends StatefulWidget {
   final ApodService savedApodService;
   final ChatService chatService;
   final PreferencesStore preferences;
+  final LanguageController language;
 
   const HomeScreen({
     super.key,
@@ -34,6 +37,7 @@ class HomeScreen extends StatefulWidget {
     required this.savedApodService,
     required this.chatService,
     required this.preferences,
+    required this.language,
   });
 
   @override
@@ -75,6 +79,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _selectEvent(HistoricalEvent event) {
     _home.selectEvent(event);
+    final l10n = context.l10n;
+    final text = l10n.content.events[event.id]!;
     final planet = event.relatedPlanet;
     final screen = MediaQuery.sizeOf(context);
     final sceneWidth = screen.width - (hasSidebar(screen) ? TimelineSidebar.width : 0);
@@ -84,13 +90,17 @@ class _HomeScreenState extends State<HomeScreen> {
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: Text('${event.title} (${event.date})${planet == null ? '' : ': flying to $planet'}'),
-          // Narrow enough to leave the zoom buttons at the right edge free.
+          content: Text(
+            planet == null
+                ? l10n.eventWithYear(text.title, event.date)
+                : l10n.eventFlyingTo(text.title, event.date, l10n.content.planetName(planet)),
+          ),
+          // Narrow enough to leave the zoom buttons at the edge free.
           width: min(560, sceneWidth - 2 * 64),
           // A snackbar with an action stays forever unless told otherwise.
           persist: persist,
           showCloseIcon: persist,
-          action: SnackBarAction(label: 'Learn More', onPressed: () => openExternalUrl(context, event.wikipediaUrl)),
+          action: SnackBarAction(label: l10n.learnMore, onPressed: () => openExternalUrl(context, text.wikipediaUrl)),
         ),
       );
   }
@@ -112,6 +122,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final showSidebar = hasSidebar(MediaQuery.sizeOf(context));
+    // The sidebar is on the right, or on the left in Arabic.
+    final rightToLeft = Directionality.of(context) == TextDirection.rtl;
     return Material(
       color: AppColors.background,
       child: ListenableBuilder(
@@ -121,13 +133,15 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,
-                removeRight: showSidebar,
+                removeLeft: showSidebar && rightToLeft,
+                removeRight: showSidebar && !rightToLeft,
                 child: _buildScene(withTimelineButton: !showSidebar),
               ),
             ),
             if (showSidebar)
               SafeArea(
-                left: false,
+                left: rightToLeft,
+                right: !rightToLeft,
                 child: TimelineSidebar(selectedEvent: _home.selectedEvent, onEventSelect: _selectEvent),
               ),
           ],
@@ -180,8 +194,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Padding(
                     padding: EdgeInsets.all(gap),
                     child: Align(
-                      alignment: isShort ? Alignment.topLeft : Alignment.topCenter,
-                      child: ControlsBar(orbiting: _home.orbiting, onToggleOrbiting: _home.toggleOrbiting),
+                      alignment: isShort ? AlignmentDirectional.topStart : Alignment.topCenter,
+                      child: ControlsBar(
+                        orbiting: _home.orbiting,
+                        onToggleOrbiting: _home.toggleOrbiting,
+                        language: widget.language,
+                      ),
                     ),
                   ),
                 ),

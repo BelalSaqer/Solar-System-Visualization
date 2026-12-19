@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:solar_system_flutter/l10n/l10n.dart';
 import 'package:solar_system_flutter/models/apod_entry.dart';
+import 'package:solar_system_flutter/models/app_message.dart';
 import 'package:solar_system_flutter/services/apod_service.dart';
 import 'package:solar_system_flutter/services/saved_apod_service.dart';
 import 'package:solar_system_flutter/services/service_exception.dart';
@@ -16,6 +18,7 @@ import 'package:solar_system_flutter/theme/app_theme.dart';
 import 'package:solar_system_flutter/widgets/apod_panel.dart';
 
 import '../support/fakes.dart';
+import '../support/texts.dart';
 
 const _image = 'https://assets.science.nasa.gov/content/dam/science/galaxy.jpg';
 const _smallImage = 'https://assets.science.nasa.gov/dynamicimage/assets/science/galaxy.jpg?w=1200';
@@ -45,6 +48,7 @@ void main() {
     bool picturesNeverArrive = false,
     Size size = const Size(390, 844),
     double textScale = 1,
+    Locale locale = const Locale('en'),
   }) async {
     tester.view
       ..physicalSize = size
@@ -63,7 +67,10 @@ void main() {
     try {
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildAppTheme(),
+          localizationsDelegates: localizationsDelegatesFor(locale),
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: buildAppTheme(locale),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
@@ -152,6 +159,47 @@ void main() {
     expect(find.text("Today's entry is a video: watch it on NASA's site."), findsOneWidget);
   });
 
+  group('in Arabic', () {
+    const arabic = Locale('ar');
+
+    testWidgets("NASA's text stays English, from left to right and marked as English", (tester) async {
+      final handle = tester.ensureSemantics();
+      service = FakeApodService(_entry);
+      await showPanel(tester, locale: arabic);
+      expect(find.text(ar.apodEnglishNote), findsOneWidget);
+      expect(find.text('11 ديسمبر 2026'), findsOneWidget);
+
+      for (final text in ['Galaxies in the Furnace', 'Two galaxies collide.']) {
+        final widget = find.textContaining(text);
+        expect(Directionality.of(tester.element(widget)), TextDirection.ltr, reason: text);
+        expect(tester.getTopLeft(widget).dx, 20, reason: text);
+        expect(tester.getSemantics(widget).getSemanticsData().locale, const Locale('en'), reason: text);
+      }
+      final picture = tester.getSemantics(find.bySemanticsLabel('Two galaxies are merging.'));
+      expect(picture.getSemanticsData().locale, const Locale('en'));
+      handle.dispose();
+    });
+
+    testWidgets('the saved entry is translated, with the same numbers', (tester) async {
+      service = FakeApodService.failing();
+      saved = const SavedApodService();
+      await showPanel(tester, locale: arabic);
+      final text = ar.content.savedPicture!;
+      expect(find.text(text.title), findsOneWidget);
+      expect(find.text(text.explanation), findsOneWidget);
+      expect(find.bySemanticsLabel(text.alt), findsOneWidget);
+      expect(find.text(ar.apodEnglishNote), findsNothing);
+      expect(find.text(ar.apodSavedNotice), findsOneWidget);
+      expect(Directionality.of(tester.element(find.text(text.title))), TextDirection.rtl);
+
+      final english = (await tester.runAsync(const SavedApodService().fetchLatest))!;
+      List<String> numbers(String text) => [for (final match in RegExp(r'\d[\d,]*').allMatches(text)) match[0]!];
+      expect(numbers(text.explanation), numbers(english.explanation));
+      expect(numbers(text.alt), numbers(english.alt));
+      expect('\n\n'.allMatches(text.explanation).length, '\n\n'.allMatches(english.explanation).length);
+    });
+  });
+
   group('the saved entry', () {
     const note = "Showing a saved picture; NASA's service is unavailable";
     final failures = <String, http.Response Function()>{
@@ -203,16 +251,16 @@ void main() {
   });
 
   // Without the saved entry. The service has a test for each of its messages; the panel shows any of them.
-  for (final message in [
-    "Could not reach NASA's site. Check your connection and try again.",
-    "NASA's site took too long to answer. Please try again.",
-    'NASA is getting too many requests right now. Please try again in a few minutes.',
-    "NASA's site has a problem right now. Please try again later.",
-    "NASA's answer could not be read. Please try again later.",
-    'NASA has no picture of the day right now. Please try again later.',
+  for (final (code, message) in const [
+    (MessageCode.nasaUnreachable, "Could not reach NASA's site. Check your connection and try again."),
+    (MessageCode.nasaTimeout, "NASA's site took too long to answer. Please try again."),
+    (MessageCode.nasaBusy, 'NASA is getting too many requests right now. Please try again in a few minutes.'),
+    (MessageCode.nasaProblem, "NASA's site has a problem right now. Please try again later."),
+    (MessageCode.nasaUnreadable, "NASA's answer could not be read. Please try again later."),
+    (MessageCode.nasaEmpty, 'NASA has no picture of the day right now. Please try again later.'),
   ]) {
     testWidgets('after "$message", Retry recovers', (tester) async {
-      service = FakeApodService(() => throw ServiceException(message));
+      service = FakeApodService(() => throw ServiceException(AppMessage(code)));
       await showPanel(tester);
       expect(find.text(message), findsOneWidget);
 

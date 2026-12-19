@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../models/apod_entry.dart';
+import '../models/app_message.dart';
 import 'apod_service.dart';
 import 'service_exception.dart';
 
@@ -21,7 +22,7 @@ class SavedApodService implements ApodService {
       return ApodEntry.fromJson(jsonDecode(text) as Map<String, Object?>, imageAsset: picture);
     } on Object {
       // On the web the file is downloaded too, so it can be missing while offline.
-      throw const ServiceException('The saved picture could not be loaded.');
+      throw const ServiceException(AppMessage(MessageCode.savedPictureFailed));
     }
   }
 }

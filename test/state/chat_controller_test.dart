@@ -6,6 +6,7 @@ import 'package:solar_system_flutter/services/service_exception.dart';
 import 'package:solar_system_flutter/state/chat_controller.dart';
 
 import '../support/fakes.dart';
+import '../support/texts.dart';
 
 void main() {
   late FakeChatService service;
@@ -48,10 +49,10 @@ void main() {
   });
 
   test('keeps a message that failed and sends it again on retry', () async {
-    service.onSend = (_) => throw const ServiceException('The assistant is away.');
+    service.onSend = (_) => throw ServiceException(saying('The assistant is away.'));
     chat.send('Hello?');
     await pumpEventQueue();
-    expect(chat.error, 'The assistant is away.');
+    expect(chat.error!.value, 'The assistant is away.');
     expect(chat.sending, isFalse);
     expect(chat.turns.single.content, 'Hello?');
 

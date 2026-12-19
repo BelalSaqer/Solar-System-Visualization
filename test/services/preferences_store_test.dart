@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solar_system_flutter/services/preferences_store.dart';
@@ -24,6 +26,16 @@ void main() {
     expect(await store.recordScore(6), 6);
     expect(await store.recordScore(2), 6);
     expect(await store.loadBestScore(), 6);
+  });
+
+  test('remembers the language, under the name that web/index.html reads', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = DevicePreferencesStore();
+    expect(await store.loadLanguage(), isNull);
+    await store.saveLanguage('ar');
+    expect(await store.loadLanguage(), 'ar');
+    expect((await SharedPreferences.getInstance()).getString('language'), 'ar');
+    expect(File('web/index.html').readAsStringSync(), contains("localStorage.getItem('flutter.language')"));
   });
 
   test('remembers the last planet', () async {

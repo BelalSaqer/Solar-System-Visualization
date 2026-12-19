@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/apod_entry.dart';
+import '../models/app_message.dart';
 import 'service_exception.dart';
 
 abstract interface class ApodService {
@@ -29,13 +30,13 @@ class NasaApodService implements ApodService {
   Future<ApodEntry> fetchLatest() async {
     final response = await _getWithRetry();
     if (response.statusCode == 429) {
-      throw const ServiceException('NASA is getting too many requests right now. Please try again in a few minutes.');
+      throw const ServiceException(AppMessage(MessageCode.nasaBusy));
     }
     if (response.statusCode >= 500) {
-      throw const ServiceException("NASA's site has a problem right now. Please try again later.");
+      throw const ServiceException(AppMessage(MessageCode.nasaProblem));
     }
     if (response.statusCode != 200) {
-      throw ServiceException("NASA's site refused the request (HTTP ${response.statusCode}). Please try again later.");
+      throw ServiceException(AppMessage(MessageCode.nasaRefused, value: '${response.statusCode}'));
     }
     return _parse(response.bodyBytes);
   }
@@ -56,20 +57,20 @@ class NasaApodService implements ApodService {
     } on TimeoutException {
       throw _timedOut;
     } on Exception {
-      throw const ServiceException("Could not reach NASA's site. Check your connection and try again.");
+      throw const ServiceException(AppMessage(MessageCode.nasaUnreachable));
     }
   }
 
-  static const _timedOut = ServiceException("NASA's site took too long to answer. Please try again.");
+  static const _timedOut = ServiceException(AppMessage(MessageCode.nasaTimeout));
 
   Future<http.Response> _get() => _client.get(_latest).timeout(_timeout);
 
   static ApodEntry _parse(List<int> body) {
-    const unreadable = ServiceException("NASA's answer could not be read. Please try again later.");
+    const unreadable = ServiceException(AppMessage(MessageCode.nasaUnreadable));
     try {
       return switch (jsonDecode(utf8.decode(body))) {
         [final Map<String, Object?> entry, ...] => ApodEntry.fromJson(entry),
-        [] => throw const ServiceException('NASA has no picture of the day right now. Please try again later.'),
+        [] => throw const ServiceException(AppMessage(MessageCode.nasaEmpty)),
         _ => throw unreadable,
       };
     } on FormatException {

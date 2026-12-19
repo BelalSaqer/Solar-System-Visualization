@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.1.0 (December 2026)
+
+### New
+- Arabic, beside English: every text, right-to-left layouts, its own font and
+  Arabic names for the planets and spacecraft. The solar system itself is not
+  mirrored. NASA's texts stay in English.
+- A language button. The app opens in the chosen language, or else in the
+  device's. `?lang=ar` or `?lang=en` in the address decides for one visit.
+- The assistant answers in the language of the question, and is told not to
+  state dates and numbers it isn't sure of. If the main model is unavailable,
+  Arabic questions have a fallback model of their own.
+- The Android app's name is in Arabic on Arabic devices.
+
+### Under the hood
+- Texts are in ARB files and `lib/data/content_*.dart`; numbers exist once, and
+  a test compares the ones inside sentences. Arabic is loaded only when needed,
+  about 0.3 MB compressed.
+- The Worker sends a code with every error, so the app can show it in its own
+  words. Version 2.0.0 of the app still works with it.
+- 325 tests with 93.2% line coverage, 16 of them pictures of the key panels in
+  both languages, and 74 tests for the chat Worker.
+- `tool/measure_frames.js` measures the time per frame, which is at most 0.3 ms
+  above 2.0.0. The numbers in the README are new and replace those of 2.0.0.
+
 ## 2.0.0 (December 2026)
 
 A rebuild of what is underneath, and fixes for what visitors saw. Stored best
@@ -51,7 +75,7 @@ scores and last planets are read as before.
 - Flutter 3.50 with `material_ui`, strict analysis, formatted at 120 columns.
 - The 667-line renderer is now plain, tested maths in `lib/scene` and painters
   in `lib/render`. State is in controllers, services are behind interfaces.
-- 249 tests with 93.3% line coverage, 8 pictures of the key panels, 62 tests
+- 249 tests with 93.3% line coverage, 8 of them pictures of the key panels, 62 tests
   for the chat Worker and 9 for the weekly check.
 - The Worker counts messages in a Durable Object: 20 an hour and 40 a day per
   visitor, and 300 a day in total, so the free allowance can't run out. It

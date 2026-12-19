@@ -4,6 +4,7 @@ import 'package:solar_system_flutter/services/service_exception.dart';
 import 'package:solar_system_flutter/state/apod_controller.dart';
 
 import '../support/fakes.dart';
+import '../support/texts.dart';
 
 void main() {
   ApodEntry entryOf(DateTime date, [String title = 'A nebula']) =>
@@ -69,7 +70,7 @@ void main() {
     apod.open();
     await pumpEventQueue();
 
-    service.onFetch = () => throw const ServiceException('NASA is down.');
+    service.onFetch = () => throw ServiceException(saying('NASA is down.'));
     now = DateTime(2026, 12, 12, 9);
     final states = <ApodState>[];
     apod.addListener(() => states.add(apod.state));
@@ -85,7 +86,7 @@ void main() {
   });
 
   group('when NASA fails', () {
-    setUp(() => service.onFetch = () => throw const ServiceException('NASA is down.'));
+    setUp(() => service.onFetch = () => throw ServiceException(saying('NASA is down.')));
 
     test('shows the saved entry', () async {
       apod.open();
@@ -121,10 +122,10 @@ void main() {
     });
 
     test('gives the reason when the saved entry is missing too', () async {
-      saved.onFetch = () => throw const ServiceException('Missing.');
+      saved.onFetch = () => throw ServiceException(saying('Missing.'));
       apod.open();
       await pumpEventQueue();
-      expect((apod.state as ApodFailed).message, 'NASA is down.');
+      expect((apod.state as ApodFailed).message.value, 'NASA is down.');
 
       service.onFetch = () => entry;
       await apod.retry();

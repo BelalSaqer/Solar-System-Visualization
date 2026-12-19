@@ -22,17 +22,32 @@ export interface ChatTurn {
   content: string;
 }
 
+/** The languages of the app. */
+export type Language = "ar" | "en";
+
 export interface ChatRequest {
   message: string;
   history: ChatTurn[];
   selectedPlanet: string | null;
+  /** The language the app is shown in. Null from versions before 2.1, which don't send it. */
+  language: Language | null;
 }
+
+/** Says what went wrong, for an app that shows it in the user's language. */
+export type ErrorCode =
+  | "bad_request"
+  | "conversation_too_long"
+  | "visitor_limit"
+  | "visitor_daily_limit"
+  | "daily_limit"
+  | "unavailable";
 
 /** A problem with the request itself. The message is safe to show to the user. */
 export class RequestError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly code: ErrorCode = "bad_request",
   ) {
     super(message);
   }
@@ -47,7 +62,7 @@ export async function readBody(request: Request, maxBytes = MAX_BODY_BYTES): Pro
   let text = "";
   for await (const chunk of request.body) {
     received += chunk.byteLength;
-    if (received > maxBytes) throw new RequestError(413, "The conversation is too long to send.");
+    if (received > maxBytes) throw new RequestError(413, "The conversation is too long to send.", "conversation_too_long");
     text += decoder.decode(chunk, { stream: true });
   }
   return text + decoder.decode();
@@ -77,6 +92,7 @@ export function parseChatRequest(text: string): ChatRequest {
       typeof body.selectedPlanet === "string" && SELECTABLE_PLANETS.has(body.selectedPlanet)
         ? body.selectedPlanet
         : null,
+    language: body.language === "ar" || body.language === "en" ? body.language : null,
   };
 }
 

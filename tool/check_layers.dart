@@ -29,11 +29,22 @@ const _allowed = <String, Set<String>>{
   'scene': {'models', 'scene'},
   'render': {'models', 'scene', 'render', 'data', 'theme', _material, _flutter},
   'services': {'models', 'services', 'package:http/', 'package:shared_preferences/', 'package:flutter/services.dart'},
+  'platform': {'models', 'platform', 'package:flutter/foundation.dart', 'package:web/'},
   'state': {'models', 'scene', 'services', 'state', 'package:flutter/foundation.dart'},
-  'theme': {_material},
-  'utils': {'utils', _material, 'package:url_launcher/'},
-  'widgets': {'models', 'scene', 'render', 'state', 'data', 'theme', 'utils', 'widgets', _material, _flutter},
-  'screens': {'models', 'data', 'services', 'state', 'theme', 'utils', 'widgets', _material, _flutter},
+  'theme': {'theme', _material, 'package:flutter/services.dart'},
+  'l10n': {
+    'models',
+    'data',
+    'theme',
+    'l10n',
+    _material,
+    'package:flutter_localizations/',
+    'package:flutter/',
+    'package:intl/',
+  },
+  'utils': {'utils', 'l10n', _material, 'package:url_launcher/'},
+  'widgets': {'models', 'scene', 'render', 'state', 'data', 'theme', 'utils', 'widgets', 'l10n', _material, _flutter},
+  'screens': {'models', 'data', 'services', 'state', 'theme', 'utils', 'widgets', 'l10n', _material, _flutter},
 };
 const _material = 'package:material_ui/';
 const _flutter = 'package:flutter/';

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/quiz_question.dart';
 import '../state/quiz_controller.dart';
 import '../theme/app_theme.dart';
@@ -13,6 +14,7 @@ class QuizScoreCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final questions = controller.questions;
     final total = questions.length;
     final score = controller.score;
@@ -26,38 +28,37 @@ class QuizScoreCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 8,
             children: [
-              const SectionTitle('Quiz Complete!'),
-              Text('Your score: $score out of $total', style: const TextStyle(fontSize: 18)),
+              SectionTitle(l10n.quizComplete),
+              Text(l10n.yourScore(score, total), style: const TextStyle(fontSize: 18)),
               if (controller.bestScore case final best?)
-                _BestScore(isThisOne: best == score && score > 0, best: '$best out of $total'),
+                _BestScore(best == score && score > 0 ? l10n.bestScoreYet : l10n.bestScore(best, total)),
               Text(
                 score == total
-                    ? "Perfect score! You're a solar system expert!"
+                    ? l10n.scorePerfect
                     : score >= total / 2
-                    ? 'Good job! Keep learning about our solar system!'
-                    : 'Keep exploring and learning about our solar system!',
+                    ? l10n.scoreGood
+                    : l10n.scoreLow,
                 style: const TextStyle(color: AppColors.bodyText),
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
-        FilledButton(onPressed: controller.restart, child: const Text('Try Again')),
+        FilledButton(onPressed: controller.restart, child: Text(l10n.tryAgain)),
         const SizedBox(height: 24),
-        const SectionTitle('Review Your Answers'),
+        SectionTitle(l10n.reviewAnswers),
         const SizedBox(height: 12),
         for (final (index, question) in questions.indexed)
-          _ReviewedAnswer(question: question, answer: controller.answerTo(index)),
+          _ReviewedAnswer(question: question, answer: controller.answerTo(index)!),
       ],
     );
   }
 }
 
 class _BestScore extends StatelessWidget {
-  final bool isThisOne;
-  final String best;
+  final String text;
 
-  const _BestScore({required this.isThisOne, required this.best});
+  const _BestScore(this.text);
 
   @override
   Widget build(BuildContext context) {
@@ -66,10 +67,7 @@ class _BestScore extends StatelessWidget {
       children: [
         const Icon(Icons.emoji_events_outlined, size: 20, color: AppColors.accent),
         Expanded(
-          child: Text(
-            isThisOne ? "That's your best score yet!" : 'Best score: $best',
-            style: const TextStyle(color: AppColors.accent),
-          ),
+          child: Text(text, style: const TextStyle(color: AppColors.accent)),
         ),
       ],
     );
@@ -78,12 +76,13 @@ class _BestScore extends StatelessWidget {
 
 class _ReviewedAnswer extends StatelessWidget {
   final QuizQuestion question;
-  final String? answer;
+  final String answer;
 
   const _ReviewedAnswer({required this.question, required this.answer});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final correct = answer == question.correctAnswer;
     const answerStyle = TextStyle(color: AppColors.bodyText, fontSize: 14, height: 1.4);
     return MergeSemantics(
@@ -106,7 +105,7 @@ class _ReviewedAnswer extends StatelessWidget {
                 correct ? Icons.check : Icons.close,
                 size: 14,
                 color: AppColors.text,
-                semanticLabel: correct ? 'Correct:' : 'Wrong:',
+                semanticLabel: correct ? l10n.correctLabel : l10n.wrongLabel,
               ),
             ),
             Expanded(
@@ -114,9 +113,10 @@ class _ReviewedAnswer extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 4,
                 children: [
-                  Text(question.question, style: const TextStyle(fontWeight: FontWeight.w500)),
-                  Text('Your answer: $answer', style: answerStyle),
-                  if (!correct) Text('Correct answer: ${question.correctAnswer}', style: answerStyle),
+                  Text(l10n.content.questions[question.id]!, style: const TextStyle(fontWeight: FontWeight.w500)),
+                  Text(l10n.yourAnswer(l10n.content.planetName(answer)), style: answerStyle),
+                  if (!correct)
+                    Text(l10n.correctAnswer(l10n.content.planetName(question.correctAnswer)), style: answerStyle),
                 ],
               ),
             ),

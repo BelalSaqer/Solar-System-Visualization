@@ -2,6 +2,10 @@
 
 Where the numbers and statements in `lib/data/` come from. Checked on 11 December 2026.
 
+The Arabic texts are in `lib/data/content_ar.dart`, beside the English ones in `content_en.dart`. They state the same facts, so
+the sources below hold for both. The numbers of the planets are in `planets_data.dart` once, for both languages, and a test
+compares the numbers inside the sentences. When a fact changes, change both files.
+
 ## Numbers
 
 | What | Source | Note |
