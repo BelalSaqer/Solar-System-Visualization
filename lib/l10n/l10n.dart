@@ -85,6 +85,7 @@ extension DisplayText on AppLocalizations {
       MessageCode.chatDailyLimit => messageChatDailyLimit,
       MessageCode.chatTooLong => messageChatTooLong,
       MessageCode.chatProblem => messageChatProblem,
+      MessageCode.translationUnavailable => messageTranslationUnavailable,
       MessageCode.fromWorker => localeName == 'en' ? value : messageChatProblem,
     };
   }

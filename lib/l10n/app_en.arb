@@ -280,7 +280,12 @@
   "messageChatDailyLimit": "The assistant has reached its free limit for today. It resets at 00:00 UTC.",
   "messageChatTooLong": "The conversation is too long to send.",
   "messageChatProblem": "The assistant is unavailable right now. Please try again later.",
+  "messageTranslationUnavailable": "The translation is unavailable right now",
   "apodEnglishNote": "NASA's text is available only in English.",
+  "apodTranslate": "Translate into Arabic",
+  "apodTranslating": "Translating…",
+  "apodTranslationNote": "Machine translation, may contain errors",
+  "apodShowEnglish": "Show the English text",
   "language": "Language",
   "languageFailed": "The language could not be loaded. Check your connection and try again."
 }

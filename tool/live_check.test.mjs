@@ -16,6 +16,7 @@ function fakeFetch(overrides = {}) {
     'main.dart.js': () => new Response('x'.repeat(600_000), { headers: { 'content-type': 'text/javascript' } }),
     'web.app/': () => new Response('<script src="flutter_bootstrap.js">'),
     'apod-basic': () => Response.json([entry], { headers: allowSite }),
+    'dev/translate': () => Response.json({ title: 'سديم', explanation: 'غاز.' }, { headers: allowSite }),
     'workers.dev': () => Response.json({ reply: 'Mercury.' }, { headers: allowSite }),
   };
   const fetch = async (url, init = {}) => {
@@ -30,20 +31,21 @@ function fakeFetch(overrides = {}) {
 const failures = async (overrides) =>
   (await runChecks(fakeFetch(overrides).fetch, NOW)).filter((r) => !r.ok).map((r) => `${r.name}: ${r.note}`);
 
-test('passes when everything answers, with one chat message', async () => {
+test('passes when everything answers, with one chat message and one translation', async () => {
   const { fetch, calls } = fakeFetch();
   const results = await runChecks(fetch, NOW);
-  assert.deepEqual(results.map((r) => r.ok), [true, true, true]);
-  assert.equal(calls.filter((url) => url.includes('workers.dev')).length, 1);
+  assert.deepEqual(results.map((r) => r.ok), [true, true, true, true]);
+  const asked = calls.filter((url) => url.includes('workers.dev')).map((url) => new URL(url).pathname);
+  assert.deepEqual(asked, ['/', '/translate']);
 });
 
 test('one broken service does not hide the others', async () => {
   const failed = await failures({
-    'apod-basic': () => Response.json([], { headers: allowSite }),
+    'main.dart.js': () => new Response('<html>', { headers: { 'content-type': 'text/html' } }),
     'workers.dev': () => Response.json({ error: 'unavailable' }, { status: 502 }),
   });
   assert.equal(failed.length, 2);
-  assert.match(failed[0], /the list is empty/);
+  assert.match(failed[0], /main\.dart\.js is missing/);
   assert.match(failed[1], /HTTP 502.*unavailable/);
 });
 
@@ -56,7 +58,15 @@ test('reports that only the fallback model answered', async () => {
 test('a chat failure is not retried', async () => {
   const { fetch, calls } = fakeFetch({ 'workers.dev': () => { throw new TypeError('fetch failed'); } });
   await runChecks(fetch, NOW);
-  assert.equal(calls.filter((url) => url.includes('workers.dev')).length, 1);
+  assert.equal(calls.filter((url) => url.endsWith('workers.dev/')).length, 1);
+});
+
+test('notices a translation that fails or is not in Arabic', async () => {
+  const gone = () => Response.json({ error: 'No translation', code: 'unavailable' }, { status: 502 });
+  assert.match((await failures({ 'dev/translate': gone }))[0], /Arabic translation: HTTP 502.*unavailable/);
+  const english = () => Response.json({ title: 'A nebula', explanation: 'Gas.' }, { headers: allowSite });
+  assert.match((await failures({ 'dev/translate': english }))[0], /not in Arabic/);
+  assert.match((await failures({ 'apod-basic': () => Response.json([], { headers: allowSite }) }))[1], /no entry to translate/);
 });
 
 test('notices a missing field, an old entry and an empty reply', async () => {

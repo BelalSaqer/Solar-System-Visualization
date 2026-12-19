@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.2.0 (December 2026)
+
+### New
+- In Arabic, a button under NASA's picture of the day translates its title and
+  explanation, with a note that a machine did it, and switches back to English.
+  Credit and copyright stay as NASA has them.
+
+### Under the hood
+- The Worker has a second address, `/translate`. It takes a date and nothing
+  else, reads the text from NASA itself, and translates each picture once for
+  everyone. It has its own limit and doesn't use up the chat's.
+- Latin names and units inside Arabic translations keep their order.
+- The weekly live check also asks for a translation.
+- 356 tests with 93.5% line coverage, 17 of them pictures, and 117 tests for
+  the Worker.
+
 ## 2.1.0 (December 2026)
 
 ### New

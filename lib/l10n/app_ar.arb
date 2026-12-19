@@ -105,7 +105,12 @@
   "messageChatDailyLimit": "بلغ المساعد حده المجاني لهذا اليوم. يتجدد الحد عند الساعة 00:00 بالتوقيت العالمي (UTC).",
   "messageChatTooLong": "المحادثة أطول من أن تُرسل.",
   "messageChatProblem": "المساعد غير متاح الآن. يُرجى المحاولة مرة أخرى لاحقًا.",
+  "messageTranslationUnavailable": "الترجمة غير متاحة الآن",
   "apodEnglishNote": "نص ناسا متاح بالإنجليزية فقط.",
+  "apodTranslate": "ترجم إلى العربية",
+  "apodTranslating": "جارٍ الترجمة…",
+  "apodTranslationNote": "ترجمة آلية وقد تحتوي أخطاء",
+  "apodShowEnglish": "عرض النص الإنجليزي",
   "language": "اللغة",
   "languageFailed": "تعذر تحميل اللغة العربية. تحقق من اتصالك وحاول مرة أخرى."
 }

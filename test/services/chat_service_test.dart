@@ -52,8 +52,8 @@ void main() {
       for (final match in RegExp('"([a-z_]+)"').allMatches(type.substring(0, type.indexOf(';')))) match[1]!,
     };
     expect(codes, contains('daily_limit'));
-    // The app never sends a bad request.
-    for (final code in codes.difference({'bad_request'})) {
+    // The app never sends a bad request, and only a translation can be missing.
+    for (final code in codes.difference({'bad_request', 'not_found'})) {
       expect(
         send((_) async => http.Response('{"error":"From the Worker","code":"$code"}', 429)),
         throwsA(isA<ServiceException>().having((e) => e.message.code, 'code', isNot(MessageCode.fromWorker))),

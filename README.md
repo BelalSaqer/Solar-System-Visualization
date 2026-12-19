@@ -22,13 +22,14 @@ In English and Arabic.
 
 ![A phone held sideways, close to Saturn](screenshots/mobile-sideways.png)
 
-| In Arabic | Planet | Timeline | Quiz | Saved picture | Ask AI |
-|---|---|---|---|---|---|
-| ![The system on a phone, in Arabic](screenshots/ar-mobile-overview.png) | ![Saturn's facts in Arabic](screenshots/ar-planet-info.png) | ![The timeline in Arabic, its line on the right](screenshots/ar-timeline.png) | ![Quiz result in Arabic](screenshots/ar-quiz.png) | ![The saved picture with its text in Arabic](screenshots/ar-apod-saved.png) | ![An Arabic answer from the assistant](screenshots/ar-chat.png) |
+| In Arabic | Planet | Timeline | Quiz | Translated picture of the day | Saved picture | Ask AI |
+|---|---|---|---|---|---|---|
+| ![The system on a phone, in Arabic](screenshots/ar-mobile-overview.png) | ![Saturn's facts in Arabic](screenshots/ar-planet-info.png) | ![The timeline in Arabic, its line on the right](screenshots/ar-timeline.png) | ![Quiz result in Arabic](screenshots/ar-quiz.png) | ![NASA's text translated into Arabic, with a note and a button back to English](screenshots/ar-apod-translated.png) | ![The saved picture with its text in Arabic](screenshots/ar-apod-saved.png) | ![An Arabic answer from the assistant](screenshots/ar-chat.png) |
 
 ![The whole system on a desktop in Arabic: the timeline is on the left, the planets are where they were](screenshots/ar-desktop-overview.png)
 
-The screenshots come from the release build of 2.1.0, except "Picture of the day", which is from 2.0.0.
+The screenshots come from the release build of 2.1.0, except "Picture of the day" (2.0.0) and "Translated picture of the day"
+(2.2.0).
 
 ## What it does
 
@@ -42,7 +43,7 @@ The screenshots come from the release build of 2.1.0, except "Picture of the day
 - **Timeline** of 13 events, as a sidebar on wide screens. Choosing one flies the camera to its planet.
 - **Quiz** of 10 questions with a review of the answers. The best score stays on the device.
 - **Picture of the day**, fetched from NASA without an API key. When NASA can't be reached, a saved entry is shown with its
-  own date, a note and a Retry button. NASA's texts are in English.
+  own date, a note and a Retry button. NASA's texts are in English; in Arabic a button shows a machine translation.
 - **Ask AI:** a chat through a Cloudflare Worker that knows which planet is selected. A fallback model answers if the main
   one is retired or unavailable, with a model of its own for Arabic.
 - **Accessibility:** names for screen readers, touch targets of at least 48 px, contrast of at least 4.5:1, text up to
@@ -70,8 +71,8 @@ Measured on 19 December 2026.
 
 | | |
 |---|---|
-| Tests | 325 for the app, 16 of them golden pictures, 74 for the Worker, 9 for the weekly live check |
-| Line coverage of `lib/` | 93.2 % of 1,998 lines |
+| Tests | 356 for the app, 17 of them golden pictures, 117 for the Worker, 10 for the weekly live check |
+| Line coverage of `lib/` | 93.5 % of 2,097 lines |
 | Analyzer | strict settings, 0 issues |
 | Main-thread time per frame, web, 390 × 844 | 4.7 ms (version 1: 7.5 ms) |
 | Main-thread time per frame, web, 1440 × 900 | 5.4 ms (version 1: 8.3 ms) |
@@ -79,7 +80,7 @@ Measured on 19 December 2026.
 | Extra download for Arabic | 0.3 MB compressed, only in Arabic |
 
 Frame times are from `tool/measure_frames.js`: release builds in Chrome 159 on an Intel Iris Xe laptop, all measured in
-one session, the median of three runs of 8 seconds. Both versions reach 60 frames per second there.
+one session, the median of three runs of 8 seconds, with version 2.1.0. 2.2.0 doesn't change the scene. Both versions reach 60 frames per second there.
 
 ## Platforms
 
@@ -98,6 +99,8 @@ opened a planet, chose a timeline event, finished the quiz, opened the picture o
 live Worker. With NASA blocked it saw the saved picture, and after NASA was reachable again, Retry brought today's back.
 That was 2.0.0. For 2.1.0 a shorter one went through every panel in both languages at the same sizes, finished the quiz,
 asked the chat a question (through a local copy of the Worker), switched the language and opened the app again.
+For 2.2.0 it translated the picture of the day, went back to English and again to Arabic at the same sizes, also after a
+failure of the model.
 
 ## Run it
 
@@ -106,7 +109,7 @@ flutter pub get
 flutter run -d chrome            # or -d windows, or an Android device
 ```
 
-No keys are needed. The chat uses the Worker on `workers.dev`. To use your own, see [worker/README.md](worker/README.md)
+No keys are needed. The chat and the translation use the Worker on `workers.dev`. To use your own, see [worker/README.md](worker/README.md)
 and pass `--dart-define=CHAT_ENDPOINT=https://…`.
 
 ```bash
@@ -120,12 +123,12 @@ cd worker; npm ci; npm test
 ```
 
 CI runs all of this on every push, the golden pictures on Windows, and builds Android and Windows. Once a week
-`.github/workflows/live-check.yml` checks the live site, NASA and the chat, and opens an issue if one of them fails.
+`.github/workflows/live-check.yml` checks the live site, NASA, the chat and the translation, and opens an issue if one of them fails.
 
 ## Built with
 
 Flutter 3.50 and Dart 3.14 with `material_ui`, `http`, `shared_preferences` and `url_launcher`. The chat runs on a
-Cloudflare Worker in TypeScript, with a Durable Object for the limits and Workers AI for the answers, on free plans. The
+Cloudflare Worker in TypeScript, with a Durable Object for the limits and translations, and Workers AI for the answers, on free plans. The
 web app is hosted on Firebase Hosting.
 
 ## Credits

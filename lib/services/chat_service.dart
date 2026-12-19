@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../models/app_message.dart';
 import '../models/chat_turn.dart';
 import 'service_exception.dart';
+import 'worker_endpoint.dart';
 
 abstract interface class ChatService {
   /// Returns the assistant's reply, or throws a [ServiceException]. [language] is
@@ -20,11 +21,6 @@ abstract interface class ChatService {
 /// Talks to the Cloudflare Worker in `worker/`, which runs the model and limits
 /// how many messages each visitor can send.
 class WorkerChatService implements ChatService {
-  static const _defaultEndpoint = String.fromEnvironment(
-    'CHAT_ENDPOINT',
-    defaultValue: 'https://solar-system-chat.belalsaqer.workers.dev',
-  );
-
   /// Long enough for the Worker to try its main model and then the fallback.
   static const _timeout = Duration(seconds: 45);
 
@@ -40,7 +36,7 @@ class WorkerChatService implements ChatService {
   final http.Client _client;
   final Uri _endpoint;
 
-  WorkerChatService(this._client, {Uri? endpoint}) : _endpoint = endpoint ?? Uri.parse(_defaultEndpoint);
+  WorkerChatService(this._client, {Uri? endpoint}) : _endpoint = endpoint ?? workerEndpoint;
 
   @override
   Future<String> send({

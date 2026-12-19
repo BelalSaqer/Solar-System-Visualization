@@ -27,9 +27,10 @@ flowchart TD
   render --> scene["scene<br/>camera, orbits, globes: plain maths"]
   state --> services["services<br/>interfaces and HTTP"]
   services --> nasa(["science.nasa.gov"])
-  services --> worker(["chat Worker on Cloudflare"])
+  services --> worker(["Worker on Cloudflare"])
   services --> device(["storage on the device"])
   worker --> ai(["Workers AI model"])
+  worker --> nasa
 ```
 
 | Folder in `lib/` | Contains | Must not know |
@@ -40,7 +41,7 @@ flowchart TD
 | `data` | Planets, quiz, timeline: numbers once, texts in `content_en.dart` and `content_ar.dart` | Anything but the models |
 | `scene` | Where things are: camera, orbits, lighting, globes, hit testing | Canvas, widgets |
 | `render` | Painters and texture loading. Takes the Sun and asteroid texture names from `data` | State, services |
-| `services` | `ApodService`, `ChatService`, `PreferencesStore`: an interface and its implementation | Widgets, state |
+| `services` | `ApodService`, `ChatService`, `TranslationService`, `PreferencesStore`: an interface and its implementation | Widgets, state |
 | `state` | One controller each for the home screen, quiz, chat and picture of the day | Widgets |
 | `widgets`, `screens` | What the user sees. The timeline panel reads its events from `data` | Widgets don't use services |
 | `theme`, `utils` | Colors, layout limits, small helpers | |
@@ -94,6 +95,11 @@ The textures shrank from 10.2 MB to 1.3 MB.
 hour if it isn't today's. When NASA can't be reached, takes longer than the time limit or sends something unreadable, the
 panel shows an entry that comes with the app, with its own date, a note and a Retry button.
 
+**Its Arabic translation** is asked for when someone presses the button under the text, in the Arabic app only. The app sends
+the date; the Worker reads the text from NASA, translates it once and keeps it for everyone. `ApodController` keeps it too,
+so switching back and forth asks nobody. A new picture starts in English again. If anything fails, the English text and the
+button stay. The saved entry already has an Arabic text and gets no button.
+
 **A chat message** goes to the Worker with the last turns and the selected planet. The Worker checks it, counts it, asks the
 model and returns the answer. If that fails, the reason stays under the message with a Retry button. The text of the reason
 is the app's own, chosen by the code that the Worker sends.
@@ -111,8 +117,9 @@ is the app's own, chosen by the code that the Worker sends.
 - **Facts.** Numbers exist once, in `lib/data/planets_data.dart`. A test compares the numbers inside every Arabic sentence
   with the English one. English names of planets are ids: they are what is stored and what the Worker gets.
 - **Right to left.** Layouts use start and end instead of left and right. The scene, dragging and the arrow keys are not
-  mirrored. Chat messages and the input field take their direction from their first letter. NASA's texts stay in English,
-  from left to right, and are marked as English for screen readers.
+  mirrored. Chat messages and the input field take their direction from their first letter. NASA's texts are in English,
+  from left to right, and are marked as English for screen readers. In their translations, Latin names and units such as
+  "NGC 1316" and "40 km/s" are isolated (`isolateLatin`), or their parts would change places.
 - **Changing a text.** Edit both `.arb` files and run `flutter gen-l10n`. CI fails if the generated code is not current.
 
 ## The chat Worker
@@ -120,7 +127,7 @@ is the app's own, chosen by the code that the Worker sends.
 Described in [worker/README.md](../worker/README.md): request format, limits, models, deployment. In short: no API key, a
 Durable Object counts 20 messages an hour and 40 a day per visitor and 300 a day in total, and a fallback model answers if the main one is
 retired or unavailable. Arabic questions have their own fallback. The app sends its language; every error has a `code`, so that
-the app can show it in its own words.
+the app can show it in its own words. Its second address, `/translate`, translates NASA's newest pictures of the day.
 
 ## Security and privacy
 
@@ -134,7 +141,8 @@ the app can show it in its own words.
 | To | What | Kept |
 |---|---|---|
 | The chat Worker and Workers AI | Messages, up to 10 earlier turns, the selected planet's name, the app's language | Not stored by this project |
-| The chat Worker | IP address (IPv6: the first half), to count messages | Deleted when its hour is over |
+| The chat Worker | IP address (IPv6: the first half), to count messages and translations | Deleted when its hour is over |
+| The chat Worker | The date of the picture, when someone asks for its translation | NASA's text and its translation, for 14 days or until the next one after that. Nothing about the person |
 | NASA | A normal web request when the tab is opened | Decided by NASA |
 | Google (Firebase Hosting, fonts, Flutter's engine) | Normal web requests | Decided by Google |
 
@@ -170,14 +178,15 @@ flutter test --coverage; dart run tool/coverage.dart
 cd worker; npm ci; npm test
 ```
 
-On 19 December 2026: 325 tests for the app, 16 of them golden pictures, 74 for the Worker and 9 for the live check, all passing.
-Line coverage of `lib/` is 93.2 % of 1,998 lines, without the generated texts; the data files hold no code to run and are checked by `test/data`.
+On 19 December 2026: 356 tests for the app, 17 of them golden pictures, 117 for the Worker and 10 for the live check, all passing.
+Line coverage of `lib/` is 93.5 % of 2,097 lines, without the generated texts; the data files hold no code to run and are checked by `test/data`.
 
 The web build of 2.0.0 was also used by a script that acts like a person (`tap` only on buttons fully on screen, real drags,
 pinches and the mouse wheel, a screenshot after each step) at 390 × 844, 844 × 390 and 1440 × 900: turning and zooming,
 a planet, the timeline, the whole quiz, the picture of the day, one chat message to the live Worker, and the picture of
 the day with NASA blocked, then reachable again. The build of 2.1.0 was used the same way in both languages at the three sizes:
-every panel, the whole quiz, a question to a local copy of the Worker, switching the language and a new visit.
+every panel, the whole quiz, a question to a local copy of the Worker, switching the language and a new visit. With 2.2.0: the
+translation at the three sizes, back to English and again, and a failure of the model followed by a second try.
 
 The Android build and the Worker's model calls are not covered by automated tests on real hardware or a real account.
 
@@ -187,16 +196,16 @@ What can change without anything changing here.
 
 | Service | Used for | Licence and terms | If it goes away | How to replace it |
 |---|---|---|---|---|
-| [NASA APOD](https://apod.nasa.gov/apod/astropix.html), `science.nasa.gov/wp-json/wp/v2/apod-basic` | Picture of the day | No key. Not documented as a public API. NASA's own pictures are generally free to use with credit; others belong to the people named in the entry, whom the app shows | The app shows its bundled picture with a note | Another class that implements `ApodService` (`lib/services/apod_service.dart`). The bundled entry: [assets/apod/README.md](../assets/apod/README.md) |
-| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) | Chat answers | Workers Free: 10,000 Neurons a day. Each model's licence is on its [Cloudflare page](https://developers.cloudflare.com/workers-ai/models/) | If the main model goes, the fallback model answers. If both go, the panel says so and offers Retry | `CHAT_MODEL`, `CHAT_FALLBACK_MODEL` and `CHAT_FALLBACK_MODEL_AR` in `worker/wrangler.toml`, then `npx wrangler deploy` |
-| [Cloudflare Workers and Durable Objects](https://developers.cloudflare.com/workers/platform/pricing/) | Runs the chat, counts messages | Workers Free: 100,000 requests a day | Only the chat stops | Any server with the same request format. Its address: build with `--dart-define=CHAT_ENDPOINT=...` |
+| [NASA APOD](https://apod.nasa.gov/apod/astropix.html), `science.nasa.gov/wp-json/wp/v2/apod-basic` | Picture of the day | No key. Not documented as a public API. NASA's own pictures are generally free to use with credit; others belong to the people named in the entry, whom the app shows | The app shows its bundled picture with a note. Pictures not translated yet can't be | Another class that implements `ApodService` (`lib/services/apod_service.dart`). The bundled entry: [assets/apod/README.md](../assets/apod/README.md) |
+| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) | Chat answers, translations | Workers Free: 10,000 Neurons a day. Each model's licence is on its [Cloudflare page](https://developers.cloudflare.com/workers-ai/models/) | If the main model goes, the fallback model answers. If both go, the panel says so and offers Retry. Translations have no fallback | `CHAT_MODEL`, `CHAT_FALLBACK_MODEL` and `CHAT_FALLBACK_MODEL_AR` in `worker/wrangler.toml`, then `npx wrangler deploy` |
+| [Cloudflare Workers and Durable Objects](https://developers.cloudflare.com/workers/platform/pricing/) | Runs the chat and the translation, counts requests | Workers Free: 100,000 requests a day | Only these two stop | Any server with the same request format. Its address: build with `--dart-define=CHAT_ENDPOINT=...` |
 | [Firebase Hosting](https://firebase.google.com/docs/hosting) | Serves the web app | Spark plan: 360 MB of traffic a day | The site is offline | `build/web` is static and runs on any web host. Adjust the headers (`firebase.json`) and the allowed origins (`worker/src/cors.ts`) |
 | Google's servers for fonts and CanvasKit (`fonts.gstatic.com`, `www.gstatic.com`) | Flutter's web engine loads its drawing code and Roboto there | Roboto: SIL Open Font License or Apache 2.0, by version; CanvasKit: BSD | The web app doesn't start without CanvasKit | Add `--no-web-resources-cdn` to the build, which then serves its own copy, and bundle Roboto as an asset. Not done now, because it would use much of the free traffic |
 | [Solar System Scope](https://www.solarsystemscope.com/textures/) | Textures | CC BY 4.0 | Nothing: the files are in the repository | Other equirectangular maps in `assets/textures/` |
 | Wikipedia | "Learn more" links | Links only | A link is dead | `lib/data/` |
 
-Every Monday `.github/workflows/live-check.yml` asks the site, NASA's endpoint and the chat whether they still work. It sends
-one chat message. If something fails, or the fallback model had to answer, it opens an issue or adds to the open one.
+Every Monday `.github/workflows/live-check.yml` asks the site, NASA's endpoint, the chat and the translation whether they still work. It
+sends one chat message and asks for one translation. If something fails, or the fallback model had to answer, it opens an issue or adds to the open one.
 **GitHub switches schedules off after 60 days without activity in a public repository.** To turn it on again:
 Actions → Live check → Enable workflow. It can also be started there at any time.
 

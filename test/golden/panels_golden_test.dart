@@ -4,6 +4,9 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_system_flutter/data/quiz_data.dart';
+import 'package:solar_system_flutter/l10n/l10n.dart';
+import 'package:solar_system_flutter/models/apod_entry.dart';
+import 'package:solar_system_flutter/models/apod_translation.dart';
 import 'package:solar_system_flutter/services/saved_apod_service.dart';
 import 'package:solar_system_flutter/widgets/info_sheet.dart';
 
@@ -27,6 +30,44 @@ void main() {
     question: 'ممَّ تتكون حلقات زحل؟',
     answer: 'معظمها من جليد الماء، مع بعض الصخور والغبار. وهي رقيقة جدًا.',
   );
+
+  testWidgets('ar: translated picture of the day', (tester) async {
+    useScreen(tester, phone);
+    const locale = Locale('ar');
+    await tester.pumpWidget(inApp(const SizedBox(), locale: locale));
+    final l10n = textsIn(locale);
+    await tester.runAsync(
+      () => precacheImage(const AssetImage(SavedApodService.picture), tester.element(find.byType(Scaffold))),
+    );
+    final sheet = SheetHarness(
+      apod: FakeApodService(
+        () => ApodEntry(
+          title: 'Galaxies in the Furnace',
+          date: DateTime(2100),
+          explanation: 'Two galaxies collide.',
+          pageUrl: 'https://science.nasa.gov/',
+          imageAsset: SavedApodService.picture,
+          credit: 'NASA, STScI',
+        ),
+      ),
+      translations: FakeTranslationService(
+        () => const ApodTranslation(
+          title: 'مجرتان في كوكبة الفرن',
+          explanation:
+              'تظهر المجرة الكبيرة NGC 1316 إلى جانب المجرة الصغيرة NGC 1317 على بعد نحو 60 مليون سنة ضوئية. '
+              'وقد التقط Juan-Carlos Muñoz هذه الصورة في 11 ديسمبر 2025.\n\n'
+              'تبتعد المجرتان عنا بسرعة 1,760 km/s.',
+        ),
+      ),
+    );
+    await sheet.open(tester, InfoPanel.today, locale: locale);
+    await tester.ensureVisible(find.text(l10n.apodTranslate));
+    await tester.tap(find.text(l10n.apodTranslate));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(l10n.apodShowEnglish));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('pictures/apod_translated_phone_ar.png'));
+  });
 }
 
 void _pictures(

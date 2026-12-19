@@ -10,6 +10,7 @@ import '../models/historical_event.dart';
 import '../services/apod_service.dart';
 import '../services/chat_service.dart';
 import '../services/preferences_store.dart';
+import '../services/translation_service.dart';
 import '../state/apod_controller.dart';
 import '../state/chat_controller.dart';
 import '../state/home_controller.dart';
@@ -28,6 +29,7 @@ class HomeScreen extends StatefulWidget {
   final ApodService apodService;
   final ApodService savedApodService;
   final ChatService chatService;
+  final TranslationService translationService;
   final PreferencesStore preferences;
   final LanguageController language;
 
@@ -36,6 +38,7 @@ class HomeScreen extends StatefulWidget {
     required this.apodService,
     required this.savedApodService,
     required this.chatService,
+    required this.translationService,
     required this.preferences,
     required this.language,
   });
@@ -48,7 +51,11 @@ class _HomeScreenState extends State<HomeScreen> {
   late final _home = HomeController(planets: planets, preferences: widget.preferences);
   late final _quiz = QuizController(questions: quizQuestions, preferences: widget.preferences);
   late final _chat = ChatController(widget.chatService);
-  late final _apod = ApodController(widget.apodService, saved: widget.savedApodService);
+  late final _apod = ApodController(
+    widget.apodService,
+    saved: widget.savedApodService,
+    translations: widget.translationService,
+  );
 
   @override
   void initState() {

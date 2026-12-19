@@ -1,6 +1,7 @@
 # solar-system-chat
 
-The Cloudflare Worker behind the app's "Ask AI" panel. It checks the request, counts it
+The Cloudflare Worker behind the app's "Ask AI" panel and the Arabic translation of NASA's
+[picture of the day](#translation). For the chat it checks the request, counts it
 against two limits, asks a Workers AI model and returns the answer. It needs no API key and
 no secret, and everything it uses is on the Workers Free plan.
 
@@ -8,11 +9,13 @@ no secret, and everything it uses is on the Workers Free plan.
 |---|---|
 | `src/index.ts` | Request flow, status codes, error messages |
 | `src/validation.ts` | Body size, message, history, allowed planet names |
-| `src/rate_limiter.ts` | Durable Object that counts messages |
+| `src/rate_limiter.ts` | Durable Object that counts requests and keeps the translations |
 | `src/assistant.ts` | System prompt, model call, fallback model, reading the reply |
+| `src/translation.ts` | Translation prompt, model call, checking the answer |
+| `src/apod.ts` | NASA's newest entries as plain text |
 | `src/cors.ts` | Which websites may call the Worker |
 
-## Request and reply
+## Chat: request and reply
 
 ```http
 POST /
@@ -37,6 +40,42 @@ in `src/validation.ts`.
 | 429 | 20 messages an hour or 40 a day from one visitor, or 300 a day from everyone, or the free Workers AI allowance is used up |
 | 502 | No model answered, or the answer had no text |
 | 503 | The rate limiter failed. The message is refused, not let through uncounted |
+
+## Translation
+
+```http
+POST /translate
+{ "date": "2026-12-19" }
+
+200 { "title": "...", "explanation": "..." }
+4xx / 5xx { "error": "English text", "code": "unavailable" }
+```
+
+**The Worker never translates text it is sent**, or it would be a free translation service for
+anyone. It reads only the date, gets NASA's list from the same address as the app, and
+translates the entry of that date if it is one of the 3 newest. NASA has more than 11,000
+entries; with all of them allowed, one person could use up the free allowance on old ones.
+
+**Each date is translated once.** The result is stored in the Durable Object, which is free, the
+same for the whole world and up to date at once. Workers KV can take a minute to show a new
+value elsewhere. If two people ask at the same moment, the second waits for the first one's
+result. Translations are deleted after 14 days, when a new one is stored.
+
+| Status | `code` | When |
+|---|---|---|
+| 400, 413 | `bad_request` | Not a date, or a body of more than 1,024 bytes |
+| 403 | `bad_request` | Called from another website |
+| 404 | `not_found` | The date is not one of NASA's 3 newest entries |
+| 429 | `visitor_limit` | 10 requests an hour from one visitor. These are counted apart from chat messages |
+| 502 | `unavailable` | NASA, the model or the Durable Object failed, the answer was unusable, or the free allowance is used up |
+
+Only `CHAT_MODEL` translates; there is no fallback. An answer that is cut off, empty or not in
+Arabic is never stored. If one is unusable or lost a number, the model is asked once more. If a
+number is still missing, the better answer is used and `translation_without_numbers` is logged,
+because a number may rightly have become a word. A date gets 3 attempts an hour.
+
+One translation costs 12 to 14 Neurons (measured with three real entries in December 2026, about
+500 tokens in and 300 out), so about 0.14 % of the free 10,000 a day.
 
 ## Work on it
 
@@ -99,7 +138,7 @@ Turnstile is the next step.
 
 ## Logs
 
-Only the Worker's own messages are kept: errors, and `fallback_model_answered`. They contain no
+Only the Worker's own messages are kept: errors, `fallback_model_answered` and `translation_without_numbers`. They contain no
 addresses and no message text, and Workers Logs keeps them for 3 days on the Free plan.
 Invocation logs, which would keep every request's headers, are off in `wrangler.toml`. Check the
 [prices](https://developers.cloudflare.com/workers-ai/platform/pricing/) when switching, and
