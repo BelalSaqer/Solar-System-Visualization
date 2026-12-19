@@ -28,8 +28,7 @@ In English and Arabic.
 
 ![The whole system on a desktop in Arabic: the timeline is on the left, the planets are where they were](screenshots/ar-desktop-overview.png)
 
-The screenshots come from the release build of 2.1.0, except "Picture of the day" (2.0.0) and "Translated picture of the day"
-(2.2.0).
+The screenshots come from the release build of 2.1.0, except the two of the live picture of the day, which are from 2.2.0.
 
 ## What it does
 
@@ -49,6 +48,18 @@ The screenshots come from the release build of 2.1.0, except "Picture of the day
 - **Accessibility:** names for screen readers, touch targets of at least 48 px, contrast of at least 4.5:1, text up to
   twice the size, and the planets stand still when the system asks for less motion.
 
+## What's where
+
+| Folder | Contains |
+|---|---|
+| [`lib/`](lib/) | The Flutter app, in layers: see below |
+| [`worker/`](worker/) | The backend in TypeScript, a Cloudflare Worker: AI chat and translation, with their limits |
+| [`test/`](test/) | The app's tests, with golden pictures of the key panels. The Worker's are in `worker/test/` |
+| [`docs/`](docs/) | Technical documentation, decision records, the source of every fact |
+| [`tool/`](tool/) | Scripts: layer check, web build, coverage, release, weekly live check, frame times |
+| [`assets/`](assets/) | Textures, the Arabic font and the saved picture, each with its source |
+| `web/`, `windows/`, `android/`, `ios/`, `macos/`, `linux/` | What Flutter needs for each platform |
+
 ## Architecture
 
 ```mermaid
@@ -59,6 +70,7 @@ flowchart LR
   state --> services["services: interfaces + HTTP"]
   services --> nasa(["science.nasa.gov"])
   services --> worker(["Cloudflare Worker"]) --> ai(["Workers AI"])
+  worker --> nasa
 ```
 
 `tool/check_layers.dart` fails the build when an import crosses these lines. The reasons for this design are in
@@ -122,8 +134,8 @@ dart run tool/build_web.dart         # release web build; fails if it finds a ke
 cd worker; npm ci; npm test
 ```
 
-CI runs all of this on every push, the golden pictures on Windows, and builds Android and Windows. Once a week
-`.github/workflows/live-check.yml` checks the live site, NASA, the chat and the translation, and opens an issue if one of them fails.
+CI runs all of this on every pull request and on `main`, the golden pictures on Windows, and builds Android and Windows. Once
+a week `.github/workflows/live-check.yml` checks the live site, NASA, the chat and the translation, and opens an issue if one of them fails.
 
 ## Built with
 

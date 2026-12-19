@@ -4,7 +4,7 @@ import 'dart:io';
 ///
 ///     dart run tool/check_layers.dart
 ///
-/// CI runs it on every push. The layers are described in docs/TECHNICAL.md.
+/// CI runs it on every pull request and on main. The layers are described in docs/TECHNICAL.md.
 void main() {
   final files = {
     for (final file in Directory('lib').listSync(recursive: true).whereType<File>())
