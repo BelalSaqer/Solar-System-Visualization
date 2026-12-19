@@ -722,11 +722,41 @@ abstract class AppLocalizations {
   /// **'The assistant is unavailable right now. Please try again later.'**
   String get messageChatProblem;
 
+  /// No description provided for @messageTranslationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The translation is unavailable right now'**
+  String get messageTranslationUnavailable;
+
   /// No description provided for @apodEnglishNote.
   ///
   /// In en, this message translates to:
   /// **'NASA\'s text is available only in English.'**
   String get apodEnglishNote;
+
+  /// No description provided for @apodTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate into Arabic'**
+  String get apodTranslate;
+
+  /// No description provided for @apodTranslating.
+  ///
+  /// In en, this message translates to:
+  /// **'Translating…'**
+  String get apodTranslating;
+
+  /// No description provided for @apodTranslationNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Machine translation, may contain errors'**
+  String get apodTranslationNote;
+
+  /// No description provided for @apodShowEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the English text'**
+  String get apodShowEnglish;
 
   /// No description provided for @language.
   ///

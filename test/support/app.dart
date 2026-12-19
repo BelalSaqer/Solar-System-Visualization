@@ -11,6 +11,7 @@ import 'package:solar_system_flutter/models/historical_event.dart';
 import 'package:solar_system_flutter/services/apod_service.dart';
 import 'package:solar_system_flutter/services/chat_service.dart';
 import 'package:solar_system_flutter/services/preferences_store.dart';
+import 'package:solar_system_flutter/services/translation_service.dart';
 import 'package:solar_system_flutter/state/apod_controller.dart';
 import 'package:solar_system_flutter/state/chat_controller.dart';
 import 'package:solar_system_flutter/state/home_controller.dart';
@@ -60,6 +61,7 @@ Future<void> pumpApp(
       apodService: apod ?? FakeApodService.failing(),
       savedApodService: FakeApodService.failing(),
       chatService: chat ?? FakeChatService(),
+      translationService: FakeTranslationService.failing(),
       preferences: store,
     ),
   );
@@ -85,15 +87,21 @@ class SheetHarness {
   final ApodController apod;
   final selectedEvents = <HistoricalEvent>[];
 
-  SheetHarness._(this.apodService, ApodService saved, ChatService chatService)
+  SheetHarness._(this.apodService, ApodService saved, ChatService chatService, TranslationService translations)
     : chat = ChatController(chatService),
-      apod = ApodController(apodService, saved: saved);
+      apod = ApodController(apodService, saved: saved, translations: translations);
 
-  factory SheetHarness({FakeApodService? apod, ApodService? saved, ChatService? chat}) {
+  factory SheetHarness({
+    FakeApodService? apod,
+    ApodService? saved,
+    ChatService? chat,
+    TranslationService? translations,
+  }) {
     final harness = SheetHarness._(
       apod ?? FakeApodService.failing(),
       saved ?? FakeApodService.failing(),
       chat ?? FakeChatService(),
+      translations ?? FakeTranslationService.failing(),
     );
     addTearDown(() {
       harness.home.dispose();

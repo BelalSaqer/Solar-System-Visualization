@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solar_system_flutter/models/apod_entry.dart';
+import 'package:solar_system_flutter/models/apod_translation.dart';
+import 'package:solar_system_flutter/models/app_message.dart';
 import 'package:solar_system_flutter/services/service_exception.dart';
 import 'package:solar_system_flutter/state/apod_controller.dart';
 
@@ -13,6 +17,7 @@ void main() {
   final savedEntry = entryOf(DateTime(2026, 9, 5), 'An eclipse');
   late FakeApodService service;
   late FakeApodService saved;
+  late FakeTranslationService translations;
   late ApodController apod;
   var now = DateTime(2026, 12, 11, 22);
 
@@ -20,7 +25,8 @@ void main() {
     now = DateTime(2026, 12, 11, 22);
     service = FakeApodService(() => entry);
     saved = FakeApodService(() => savedEntry);
-    apod = ApodController(service, saved: saved, now: () => now);
+    translations = FakeTranslationService(() => const ApodTranslation(title: 'سديم', explanation: 'غاز.'));
+    apod = ApodController(service, saved: saved, translations: translations, now: () => now);
   });
   tearDown(() => apod.dispose());
 
@@ -130,6 +136,113 @@ void main() {
       service.onFetch = () => entry;
       await apod.retry();
       expect(apod.state, isA<ApodLoaded>());
+    });
+  });
+
+  group('the translation', () {
+    Future<void> open() async {
+      apod.open();
+      await pumpEventQueue();
+    }
+
+    /// The next day, with the next picture.
+    Future<void> openNextPicture() async {
+      service.onFetch = () => entryOf(DateTime(2026, 12, 12), 'A comet');
+      now = DateTime(2026, 12, 12, 9);
+      await open();
+    }
+
+    test('is asked for once, however often people switch', () async {
+      await open();
+      expect(translations.dates, isEmpty);
+      expect(apod.translation, isNull);
+
+      await apod.toggleTranslation();
+      expect(apod.translation?.title, 'سديم');
+      await apod.toggleTranslation();
+      expect(apod.translation, isNull);
+      await apod.toggleTranslation();
+      expect(apod.translation?.title, 'سديم');
+      expect(translations.dates, [DateTime(2026, 12, 11)]);
+    });
+
+    test('is asked for once when the button is pressed twice', () async {
+      await open();
+      final answer = Completer<ApodTranslation>();
+      translations.onTranslate = () => answer.future;
+      unawaited(apod.toggleTranslation());
+      expect(apod.translating, isTrue);
+      await apod.toggleTranslation();
+      answer.complete(const ApodTranslation(title: 'سديم', explanation: 'غاز.'));
+      await pumpEventQueue();
+      expect(apod.translating, isFalse);
+      expect(apod.translation, isNotNull);
+      expect(translations.dates, hasLength(1));
+    });
+
+    test('that fails says so and can be tried again', () async {
+      await open();
+      final works = translations.onTranslate;
+      translations.onTranslate = FakeTranslationService.failing().onTranslate;
+      await apod.toggleTranslation();
+      expect(apod.translationProblem?.code, MessageCode.translationUnavailable);
+      expect(apod.translation, isNull);
+      expect(apod.translating, isFalse);
+
+      translations.onTranslate = works;
+      await apod.toggleTranslation();
+      expect(apod.translationProblem, isNull);
+      expect(apod.translation, isNotNull);
+    });
+
+    test("doesn't show an old problem when the panel opens again", () async {
+      await open();
+      translations.onTranslate = FakeTranslationService.failing().onTranslate;
+      await apod.toggleTranslation();
+      await open();
+      expect(apod.translationProblem, isNull);
+    });
+
+    test('belongs to its picture: a new one starts in English', () async {
+      await open();
+      await apod.toggleTranslation();
+      await openNextPicture();
+      expect((apod.state as ApodLoaded).entry.title, 'A comet');
+      expect(apod.translation, isNull);
+      await apod.toggleTranslation();
+      expect(translations.dates.last, DateTime(2026, 12, 12));
+    });
+
+    test('that arrives after the next picture is ignored', () async {
+      await open();
+      final answer = Completer<ApodTranslation>();
+      translations.onTranslate = () => answer.future;
+      unawaited(apod.toggleTranslation());
+      await openNextPicture();
+      expect(apod.translating, isFalse);
+      answer.complete(const ApodTranslation(title: 'سديم', explanation: 'غاز.'));
+      await pumpEventQueue();
+      expect(apod.translation, isNull);
+    });
+
+    test('stays when a later look at NASA brings the same picture or none', () async {
+      await open();
+      await apod.toggleTranslation();
+      now = DateTime(2026, 12, 12, 9);
+      await open();
+      expect(service.fetches, 2);
+      service.onFetch = () => throw ServiceException(saying('NASA is down.'));
+      now = DateTime(2026, 12, 12, 12);
+      await open();
+      expect(service.fetches, 3);
+      expect(apod.translation, isNotNull);
+    });
+
+    test('is not made for the saved entry', () async {
+      service.onFetch = () => throw ServiceException(saying('NASA is down.'));
+      await open();
+      await apod.toggleTranslation();
+      expect(translations.dates, isEmpty);
     });
   });
 

@@ -29,6 +29,7 @@ enum MessageCode {
   chatDailyLimit,
   chatTooLong,
   chatProblem,
+  translationUnavailable,
 
   /// The chat Worker's own explanation, in English.
   fromWorker,

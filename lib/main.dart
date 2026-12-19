@@ -8,6 +8,7 @@ import 'services/apod_service.dart';
 import 'services/chat_service.dart';
 import 'services/preferences_store.dart';
 import 'services/saved_apod_service.dart';
+import 'services/translation_service.dart';
 import 'state/language_controller.dart';
 import 'theme/app_theme.dart';
 import 'widgets/credits_dialog.dart';
@@ -38,6 +39,7 @@ Future<void> main() async {
       apodService: NasaApodService(client),
       savedApodService: const SavedApodService(),
       chatService: WorkerChatService(client),
+      translationService: WorkerTranslationService(client),
       preferences: preferences,
     ),
   );
@@ -48,6 +50,7 @@ class SolarSystemApp extends StatelessWidget {
   final ApodService apodService;
   final ApodService savedApodService;
   final ChatService chatService;
+  final TranslationService translationService;
   final PreferencesStore preferences;
 
   const SolarSystemApp({
@@ -56,6 +59,7 @@ class SolarSystemApp extends StatelessWidget {
     required this.apodService,
     required this.savedApodService,
     required this.chatService,
+    required this.translationService,
     required this.preferences,
   });
 
@@ -78,6 +82,7 @@ class SolarSystemApp extends StatelessWidget {
             apodService: apodService,
             savedApodService: savedApodService,
             chatService: chatService,
+            translationService: translationService,
             preferences: preferences,
             language: language,
           ),

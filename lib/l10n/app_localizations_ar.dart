@@ -384,7 +384,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get messageChatProblem => 'المساعد غير متاح الآن. يُرجى المحاولة مرة أخرى لاحقًا.';
 
   @override
+  String get messageTranslationUnavailable => 'الترجمة غير متاحة الآن';
+
+  @override
   String get apodEnglishNote => 'نص ناسا متاح بالإنجليزية فقط.';
+
+  @override
+  String get apodTranslate => 'ترجم إلى العربية';
+
+  @override
+  String get apodTranslating => 'جارٍ الترجمة…';
+
+  @override
+  String get apodTranslationNote => 'ترجمة آلية وقد تحتوي أخطاء';
+
+  @override
+  String get apodShowEnglish => 'عرض النص الإنجليزي';
 
   @override
   String get language => 'اللغة';

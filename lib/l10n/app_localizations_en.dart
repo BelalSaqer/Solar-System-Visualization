@@ -373,7 +373,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageChatProblem => 'The assistant is unavailable right now. Please try again later.';
 
   @override
+  String get messageTranslationUnavailable => 'The translation is unavailable right now';
+
+  @override
   String get apodEnglishNote => 'NASA\'s text is available only in English.';
+
+  @override
+  String get apodTranslate => 'Translate into Arabic';
+
+  @override
+  String get apodTranslating => 'Translating…';
+
+  @override
+  String get apodTranslationNote => 'Machine translation, may contain errors';
+
+  @override
+  String get apodShowEnglish => 'Show the English text';
 
   @override
   String get language => 'Language';

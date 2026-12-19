@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_system_flutter/l10n/l10n.dart';
 import 'package:solar_system_flutter/models/apod_entry.dart';
+import 'package:solar_system_flutter/models/apod_translation.dart';
 import 'package:solar_system_flutter/models/app_message.dart';
 import 'package:solar_system_flutter/services/apod_service.dart';
 import 'package:solar_system_flutter/services/saved_apod_service.dart';
@@ -38,7 +39,11 @@ ApodEntry _entry({bool isVideo = false, String? imageUrl = _image}) => ApodEntry
 void main() {
   late FakeApodService service;
   late ApodService saved;
-  setUp(() => saved = FakeApodService.failing());
+  late FakeTranslationService translations;
+  setUp(() {
+    saved = FakeApodService.failing();
+    translations = FakeTranslationService.failing();
+  });
 
   /// Shows the panel and waits for the entry and its picture. Only the addresses in
   /// [images] have a picture. Returns the addresses that were asked for.
@@ -54,7 +59,12 @@ void main() {
       ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final controller = ApodController(service, saved: saved, now: () => DateTime(2026, 12, 11, 12));
+    final controller = ApodController(
+      service,
+      saved: saved,
+      translations: translations,
+      now: () => DateTime(2026, 12, 11, 12),
+    );
     addTearDown(controller.dispose);
 
     final requested = <String>[];
@@ -178,6 +188,129 @@ void main() {
       final picture = tester.getSemantics(find.bySemanticsLabel('Two galaxies are merging.'));
       expect(picture.getSemanticsData().locale, const Locale('en'));
       handle.dispose();
+    });
+
+    group('the translation', () {
+      final translation = ApodTranslation(
+        title: 'مجرتا NGC 1316 وNGC 1317',
+        explanation: 'تتصادم مجرتان على بعد 60 مليون سنة ضوئية.\n\n${'يتبع ذلك شرح طويل. ' * 40}',
+      );
+      const isolatedTitle = 'مجرتا \u2066NGC 1316\u2069 و\u2066NGC 1317\u2069';
+      setUp(() {
+        service = FakeApodService(_entry);
+        translations.onTranslate = () => translation;
+      });
+
+      Future<void> press(WidgetTester tester, String label) async {
+        final button = find.widgetWithText(OutlinedButton, label);
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('replaces title and explanation together, and goes back', (tester) async {
+        final handle = tester.ensureSemantics();
+        await showPanel(tester, locale: arabic);
+        await press(tester, 'ترجم إلى العربية');
+
+        expect(find.text('ترجمة آلية وقد تحتوي أخطاء'), findsOneWidget);
+        expect(find.text(ar.apodEnglishNote), findsNothing);
+        expect(find.text('Galaxies in the Furnace'), findsNothing);
+        expect(find.textContaining('Two galaxies collide.'), findsNothing);
+        for (final text in [isolatedTitle, 'تتصادم مجرتان']) {
+          final widget = find.textContaining(text);
+          expect(Directionality.of(tester.element(widget)), TextDirection.rtl, reason: text);
+          expect(tester.getTopRight(widget).dx, 370, reason: text);
+          expect(tester.getSemantics(widget).getSemanticsData().locale, isNot(const Locale('en')), reason: text);
+        }
+        // These stay as NASA has them.
+        expect(find.textContaining('NASA, STScI'), findsOneWidget);
+        final picture = tester.getSemantics(find.bySemanticsLabel('Two galaxies are merging.'));
+        expect(picture.getSemanticsData().locale, const Locale('en'));
+
+        await press(tester, 'عرض النص الإنجليزي');
+        expect(find.text('Galaxies in the Furnace'), findsOneWidget);
+        expect(find.text(ar.apodEnglishNote), findsOneWidget);
+        expect(find.text(isolatedTitle), findsNothing);
+
+        await press(tester, 'ترجم إلى العربية');
+        expect(find.text(isolatedTitle), findsOneWidget);
+        expect(translations.dates, [DateTime(2026, 12, 11)]);
+        handle.dispose();
+      });
+
+      testWidgets('starts at its note and title, also when the button was far below', (tester) async {
+        await showPanel(tester, locale: arabic, size: const Size(844, 390));
+        for (final label in ['ترجم إلى العربية', 'عرض النص الإنجليزي']) {
+          await press(tester, label);
+          final note = label == 'ترجم إلى العربية' ? ar.apodTranslationNote : ar.apodEnglishNote;
+          expect(tester.getTopLeft(find.text(note)).dy, inInclusiveRange(0, 100), reason: label);
+        }
+      });
+
+      testWidgets('can be waited for', (tester) async {
+        final answer = Completer<ApodTranslation>();
+        translations.onTranslate = () => answer.future;
+        await showPanel(tester, locale: arabic);
+        await press(tester, 'ترجم إلى العربية');
+        final waiting = find.widgetWithText(OutlinedButton, 'جارٍ الترجمة…');
+        expect(tester.widget<OutlinedButton>(waiting).enabled, isFalse);
+        expect(find.text('Galaxies in the Furnace'), findsOneWidget);
+        answer.complete(translation);
+        await tester.pumpAndSettle();
+        expect(find.text(isolatedTitle), findsOneWidget);
+      });
+
+      testWidgets('that fails leaves the English text and the button', (tester) async {
+        translations.onTranslate = FakeTranslationService.failing().onTranslate;
+        await showPanel(tester, locale: arabic);
+        await press(tester, 'ترجم إلى العربية');
+        expect(find.text('الترجمة غير متاحة الآن'), findsOneWidget);
+        expect(find.text('Galaxies in the Furnace'), findsOneWidget);
+
+        translations.onTranslate = () => translation;
+        await press(tester, 'ترجم إلى العربية');
+        expect(find.text('الترجمة غير متاحة الآن'), findsNothing);
+        expect(find.text(isolatedTitle), findsOneWidget);
+      });
+
+      testWidgets('is not offered in English or for the saved picture', (tester) async {
+        await showPanel(tester);
+        expect(find.byIcon(Icons.translate), findsNothing);
+
+        service = FakeApodService.failing();
+        saved = const SavedApodService();
+        await tester.pumpWidget(const SizedBox());
+        await showPanel(tester, locale: arabic);
+        expect(find.text(ar.apodSavedNotice), findsOneWidget);
+        expect(find.byIcon(Icons.translate), findsNothing);
+      });
+
+      testWidgets('is offered for a video too', (tester) async {
+        service = FakeApodService(() => _entry(isVideo: true));
+        await showPanel(tester, locale: arabic);
+        await press(tester, 'ترجم إلى العربية');
+        expect(find.text(isolatedTitle), findsOneWidget);
+      });
+
+      for (final size in const [Size(390, 844), Size(844, 390), Size(1440, 900)]) {
+        for (final textScale in const [1.0, 2.0]) {
+          testWidgets('fits $size, text × $textScale', (tester) async {
+            final handle = tester.ensureSemantics();
+            await showPanel(tester, locale: arabic, size: size, textScale: textScale);
+            final works = translations.onTranslate;
+            translations.onTranslate = FakeTranslationService.failing().onTranslate;
+            await press(tester, 'ترجم إلى العربية');
+            translations.onTranslate = works;
+            await press(tester, 'ترجم إلى العربية');
+            await tester.ensureVisible(find.byIcon(Icons.translate));
+            await tester.pumpAndSettle();
+            await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+            await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+            handle.dispose();
+          });
+        }
+      }
     });
 
     testWidgets('the saved entry is translated, with the same numbers', (tester) async {

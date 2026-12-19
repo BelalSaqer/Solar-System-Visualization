@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:solar_system_flutter/models/apod_entry.dart';
+import 'package:solar_system_flutter/models/apod_translation.dart';
+import 'package:solar_system_flutter/models/app_message.dart';
 import 'package:solar_system_flutter/models/chat_turn.dart';
 import 'package:solar_system_flutter/services/apod_service.dart';
 import 'package:solar_system_flutter/services/chat_service.dart';
 import 'package:solar_system_flutter/services/preferences_store.dart';
 import 'package:solar_system_flutter/services/service_exception.dart';
+import 'package:solar_system_flutter/services/translation_service.dart';
 
 import 'texts.dart';
 
@@ -102,5 +105,22 @@ class FakeApodService implements ApodService {
   Future<ApodEntry> fetchLatest() async {
     fetches++;
     return onFetch();
+  }
+}
+
+/// Answers each date with what [onTranslate] returns or throws.
+class FakeTranslationService implements TranslationService {
+  FutureOr<ApodTranslation> Function() onTranslate;
+  final List<DateTime> dates = [];
+
+  FakeTranslationService(this.onTranslate);
+
+  FakeTranslationService.failing()
+    : onTranslate = (() => throw const ServiceException(AppMessage(MessageCode.translationUnavailable)));
+
+  @override
+  Future<ApodTranslation> translateApod(DateTime date) async {
+    dates.add(date);
+    return onTranslate();
   }
 }
