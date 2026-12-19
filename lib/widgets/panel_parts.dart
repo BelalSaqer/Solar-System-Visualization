@@ -75,3 +75,33 @@ class RetryMessage extends StatelessWidget {
     );
   }
 }
+
+/// A short message in a frame, with an icon.
+class PanelNotice extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const PanelNotice({super.key, required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        border: Border.all(color: Colors.white24),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          Icon(icon, color: AppColors.accent),
+          Expanded(
+            child: Text(text, style: const TextStyle(color: AppColors.bodyText, height: 1.4)),
+          ),
+        ],
+      ),
+    );
+  }
+}

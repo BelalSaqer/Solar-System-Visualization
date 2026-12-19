@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#05050A",
     "theme_color": "#05050A",
-    "description": "An interactive 3D-style solar system built in Flutter, with an astronomical timeline, planet facts, and a quiz.",
+    "description": "An interactive solar system in English and Arabic: fly to the planets, follow a timeline of astronomy, take a quiz, see NASA's picture of the day and ask an AI assistant. Built with Flutter.",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
