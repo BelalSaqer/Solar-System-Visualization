@@ -1,6 +1,8 @@
 import type { ChatRequest, Language } from "./validation";
 
 const MAX_RESPONSE_TOKENS = 600;
+/** The fallback for Arabic costs about three times as much, and its long answers had more mistakes. */
+const MAX_ARABIC_FALLBACK_TOKENS = 300;
 
 const SYSTEM_PROMPT =
   'You are the friendly astronomy assistant built into the "Solar System Visualization" app, ' +
@@ -8,7 +10,9 @@ const SYSTEM_PROMPT =
   "take a quiz. Answer questions about planets, moons, space missions, and astronomy in general. " +
   "Keep replies conversational and concise (a few sentences, occasionally a short paragraph for " +
   "something that needs more detail) since this is a compact in-app chat panel, not a long-form " +
-  "document. Reply in plain text, without Markdown. If a question is unrelated to space or " +
+  "document. Reply in plain text, without Markdown. Don't state exact dates, years or numbers " +
+  "unless you are sure of them; prefer a general statement (for example 'in the early 1980s'). " +
+  "Keep answers short and don't contradict yourself. If a question is unrelated to space or " +
   "astronomy, politely steer the conversation back.";
 
 const LANGUAGE_NAMES: Record<Language, string> = { ar: "Arabic", en: "English" };
@@ -19,6 +23,9 @@ const languagePrompt = (language: Language): string =>
   "In Arabic, write clear Modern Standard Arabic with the digits 0-9, and use these names: " +
   "عطارد، الزهرة، الأرض، المريخ، المشتري، زحل، أورانوس، نبتون، بلوتو (كوكب قزم).";
 
+/** The settings in wrangler.toml that name the models. */
+export type Models = Pick<Env, "CHAT_MODEL" | "CHAT_FALLBACK_MODEL" | "CHAT_FALLBACK_MODEL_AR">;
+
 export interface Answer {
   reply: string;
   /** The model that wrote the reply. */
@@ -26,22 +33,34 @@ export interface Answer {
 }
 
 /**
- * Asks `model`, and `fallback` once if the first is retired or unavailable.
- * Throws if no model answers.
+ * True if the answer will be in Arabic: the question has Arabic letters, or no
+ * letters at all while the app is in Arabic.
  */
-export async function askAssistant(ai: Ai, model: string, fallback: string, chat: ChatRequest): Promise<Answer> {
+function isArabicQuestion({ message, language }: ChatRequest): boolean {
+  return /\p{Script=Arabic}/u.test(message) || (language === "ar" && !/\p{L}/u.test(message));
+}
+
+/**
+ * Asks the main model, and one fallback once if the first is retired or
+ * unavailable. Arabic questions have their own fallback, because the other one
+ * writes poor Arabic. Throws if no model answers.
+ */
+export async function askAssistant(ai: Ai, models: Models, chat: ChatRequest): Promise<Answer> {
+  const model = models.CHAT_MODEL;
   try {
-    return { reply: await askModel(ai, model, chat), model };
+    return { reply: await askModel(ai, model, chat, MAX_RESPONSE_TOKENS), model };
   } catch (error) {
     if (!isModelUnavailable(error)) throw error;
-    const reply = await askModel(ai, fallback, chat);
+    const arabic = isArabicQuestion(chat);
+    const fallback = arabic ? models.CHAT_FALLBACK_MODEL_AR : models.CHAT_FALLBACK_MODEL;
+    const reply = await askModel(ai, fallback, chat, arabic ? MAX_ARABIC_FALLBACK_TOKENS : MAX_RESPONSE_TOKENS);
     console.warn(JSON.stringify({ event: "fallback_model_answered", model: fallback, instead_of: model, error: error.message }));
     return { reply, model: fallback };
   }
 }
 
 /** Returns the model's answer. Throws if the call fails or the answer is empty. */
-async function askModel(ai: Ai, model: string, chat: ChatRequest): Promise<string> {
+async function askModel(ai: Ai, model: string, chat: ChatRequest, maxTokens: number): Promise<string> {
   const context =
     chat.selectedPlanet === null ? "" : `\n\nThe user currently has ${chat.selectedPlanet} selected in the app.`;
 
@@ -53,7 +72,7 @@ async function askModel(ai: Ai, model: string, chat: ChatRequest): Promise<strin
       ...chat.history,
       { role: "user", content: chat.message },
     ],
-    max_tokens: MAX_RESPONSE_TOKENS,
+    max_tokens: maxTokens,
     // Reasoning is on by default and counts against max_tokens, which can leave no answer at all.
     chat_template_kwargs: { enable_thinking: false },
   });

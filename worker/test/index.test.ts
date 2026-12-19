@@ -13,6 +13,7 @@ const testEnv = (overrides: Partial<Env> = {}): Env => ({
   AI: { run } as unknown as Ai,
   CHAT_MODEL: "@cf/test/model",
   CHAT_FALLBACK_MODEL: "@cf/test/fallback",
+  CHAT_FALLBACK_MODEL_AR: "@cf/test/arabic",
   RATE_LIMITER: env.RATE_LIMITER,
   ...overrides,
 });
@@ -138,6 +139,28 @@ describe("the fallback model", () => {
     const response = await send({ message: "hi" });
     expect(await response.json()).toEqual({ reply: "Rust." });
     expect(modelsAsked()).toEqual(["@cf/test/model", "@cf/test/fallback"]);
+  });
+
+  it.each([
+    ["in Arabic", { message: "لماذا لون المريخ أحمر؟", language: "ar" }, "@cf/test/arabic"],
+    ["in Arabic, from an English or older app", { message: "هل Pluto كوكب؟" }, "@cf/test/arabic"],
+    ["without letters, in the Arabic app", { message: "؟", language: "ar" }, "@cf/test/arabic"],
+    ["in English, in the Arabic app", { message: "Why is Mars red?", language: "ar" }, "@cf/test/fallback"],
+    ["without letters, in the English app", { message: "?", language: "en" }, "@cf/test/fallback"],
+  ])("is the right one for a question %s", async (_, question, fallback) => {
+    run.mockRejectedValueOnce(retired).mockResolvedValueOnce({ response: "Rust." });
+    const response = await send(question);
+
+    expect(modelsAsked()).toEqual(["@cf/test/model", fallback]);
+    expect(response.headers.get("X-Chat-Model")).toBe(`fallback; ${fallback}`);
+  });
+
+  it("may write 300 tokens in Arabic, and every other model 600", async () => {
+    run.mockRejectedValueOnce(retired).mockResolvedValueOnce({ response: "صدأ." });
+    await send({ message: "لماذا لون المريخ أحمر؟", language: "ar" });
+    run.mockRejectedValueOnce(retired).mockResolvedValueOnce({ response: "Rust." });
+    await send({ message: "Why is Mars red?", language: "ar" });
+    expect(run.mock.calls.map(([, inputs]) => inputs.max_tokens)).toEqual([600, 300, 600, 600]);
   });
 
   it.each([

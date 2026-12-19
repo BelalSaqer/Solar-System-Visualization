@@ -45,12 +45,12 @@ export default {
     if (limit === "daily_limit") return reply(429, { error: DAILY_LIMIT_REACHED, code: limit });
 
     try {
-      const answer = await askAssistant(env.AI, env.CHAT_MODEL, env.CHAT_FALLBACK_MODEL, chat);
+      const answer = await askAssistant(env.AI, env, chat);
       // Tells the weekly live check when the fallback had to step in.
       const answeredBy = answer.model === env.CHAT_MODEL ? "primary" : "fallback";
       return reply(200, { reply: answer.reply }, { "X-Chat-Model": `${answeredBy}; ${answer.model}` });
     } catch (error) {
-      logError("model_call_failed", error, { model: env.CHAT_MODEL, fallback: env.CHAT_FALLBACK_MODEL });
+      logError("model_call_failed", error, { model: env.CHAT_MODEL });
       return isQuotaError(error)
         ? reply(429, { error: DAILY_LIMIT_REACHED, code: "daily_limit" })
         : reply(502, { error: UNAVAILABLE, code: "unavailable" });

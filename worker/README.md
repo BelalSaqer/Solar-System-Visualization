@@ -60,23 +60,36 @@ which the app reads from its chat service.
 
 ## Change the model
 
-Cloudflare retires models from time to time. Both models are named in `wrangler.toml`:
+Cloudflare retires models from time to time. The models are named in `wrangler.toml`:
 
 | Setting | Model | Used |
 |---|---|---|
 | `CHAT_MODEL` | `@cf/google/gemma-4-26b-a4b-it` | Always first |
 | `CHAT_FALLBACK_MODEL` | `@cf/zai-org/glm-4.7-flash` | Once per message, if the first is retired, unknown, not allowed, out of capacity or sends an empty answer |
+| `CHAT_FALLBACK_MODEL_AR` | `@cf/meta/llama-4-scout-17b-16e-instruct` | Instead of `CHAT_FALLBACK_MODEL` when the question is in Arabic. Its answers stop at 300 tokens, the others at 600 |
 
 To replace one, change it there and deploy. The Worker reads both reply formats that Workers
 AI models use. When the fallback answers, the Worker logs `fallback_model_answered` and the
 `X-Chat-Model` header of the reply starts with `fallback`. The weekly live check reports that.
 
-Measured in December 2026, a short Arabic question costs 3 to 8 Neurons. The longest possible one,
-with a full history and an answer of 600 tokens, costs about 37 with the first model and 36 with
-the fallback (2,200 and 2,600 tokens in). English costs less. So the free 10,000 cover the daily
-limit of 300 unless nearly all of a day's messages are that long in Arabic, or in a script like
-Chinese, which can take one token per character. If the allowance runs out, Workers AI refuses further calls until 00:00 UTC (error 3036)
-and the app says so. Nobody is billed.
+A question is in Arabic if it has Arabic letters, or no letters at all while the app is in Arabic.
+It has its own fallback because GLM 4.7 Flash invented words and got facts wrong in two of three Arabic
+answers in December 2026. Llama 4 Scout answered the same three questions clearly. To try another model,
+set it as `CHAT_MODEL` for one local run: `npx wrangler dev --var CHAT_MODEL:<model>`.
+
+Measured in December 2026 with Arabic questions, which cost more than English ones:
+
+| Model | Short question | Longest possible, with a full history |
+|---|---|---|
+| Gemma 4 26B | 3 to 5 Neurons | about 37 |
+| GLM 4.7 Flash | 4 to 8 | about 36 |
+| Llama 4 Scout | 10 to 12 | about 87 |
+
+So the free 10,000 Neurons cover the daily limit of 300 messages, with two exceptions: a day with nearly
+only the longest messages, in Arabic or in a script like Chinese, which can take one token per character;
+and a day when Gemma is down and more than about 115 of the longest messages are in Arabic. If the
+allowance runs out, Workers AI refuses further calls until 00:00 UTC (error 3036) and the app says so.
+Nobody is billed.
 
 A visitor is an IP address. IPv6 addresses are counted by their first 64 bits for the hour and
 48 bits for the day, because one customer often gets a whole block. Several people behind one
