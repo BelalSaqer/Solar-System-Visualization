@@ -371,11 +371,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get messageChatVisitorDailyLimit =>
-      'بلغت الحد المسموح به من الرسائل لهذا اليوم. يتجدد الحد عند الساعة 00:00 بالتوقيت العالمي.';
+      'بلغت الحد المسموح به من الرسائل لهذا اليوم. يتجدد الحد عند الساعة 00:00 بالتوقيت العالمي (UTC).';
 
   @override
   String get messageChatDailyLimit =>
-      'بلغ المساعد حده المجاني لهذا اليوم. يتجدد الحد عند الساعة 00:00 بالتوقيت العالمي.';
+      'بلغ المساعد حده المجاني لهذا اليوم. يتجدد الحد عند الساعة 00:00 بالتوقيت العالمي (UTC).';
 
   @override
   String get messageChatTooLong => 'المحادثة أطول من أن تُرسل.';
@@ -390,5 +390,5 @@ class AppLocalizationsAr extends AppLocalizations {
   String get language => 'اللغة';
 
   @override
-  String get languageFailed => 'تعذر تحميل اللغة. تحقق من اتصالك وحاول مرة أخرى.';
+  String get languageFailed => 'تعذر تحميل اللغة العربية. تحقق من اتصالك وحاول مرة أخرى.';
 }
