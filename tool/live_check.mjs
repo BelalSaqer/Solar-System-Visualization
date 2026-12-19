@@ -3,8 +3,8 @@
 //     node tool/live_check.mjs [report.md]
 //
 // .github/workflows/live-check.yml runs it every week and opens an issue when
-// it fails. It sends exactly one chat message, because each one uses the free
-// daily allowance. Needs Node 22 or newer, no packages.
+// it fails. It sends exactly one chat message and asks for one translation,
+// because both use the free daily allowance. Needs Node 22 or newer, no packages.
 
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -74,6 +74,27 @@ export const checks = {
       throw new Error(`chat still works, but only through the fallback model (${model}): replace CHAT_MODEL`);
     }
     return 'the model answered one message';
+  },
+
+  // Also shows whether NASA answers Cloudflare's servers: the Worker reads the text itself.
+  'Arabic translation': async (fetch) => {
+    const [entry] = await (await get(fetch, APOD, { Origin: ORIGIN })).json();
+    if (!entry) throw new Error('NASA has no entry to translate');
+    const date = entry.date.slice(0, 10);
+    const response = await fetch(`${CHAT}translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: ORIGIN },
+      body: JSON.stringify({ date }),
+      signal: AbortSignal.timeout(90_000),
+    });
+    const text = await response.text();
+    if (response.status !== 200) throw new Error(`HTTP ${response.status}: ${text.slice(0, 200)}`);
+    expectBrowserAccess(response);
+    const { title, explanation } = JSON.parse(text);
+    for (const part of [title, explanation]) {
+      if (typeof part !== 'string' || !/[\u0621-\u064A]/.test(part)) throw new Error('the translation is not in Arabic');
+    }
+    return `${date}: ${title}`;
   },
 };
 
