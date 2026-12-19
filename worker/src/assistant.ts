@@ -1,4 +1,4 @@
-import type { ChatRequest } from "./validation";
+import type { ChatRequest, Language } from "./validation";
 
 const MAX_RESPONSE_TOKENS = 600;
 
@@ -10,6 +10,14 @@ const SYSTEM_PROMPT =
   "something that needs more detail) since this is a compact in-app chat panel, not a long-form " +
   "document. Reply in plain text, without Markdown. If a question is unrelated to space or " +
   "astronomy, politely steer the conversation back.";
+
+const LANGUAGE_NAMES: Record<Language, string> = { ar: "Arabic", en: "English" };
+
+/** Models mix dialects, digits and spellings in Arabic unless told otherwise. */
+const languagePrompt = (language: Language): string =>
+  ` Answer in the language of the user's last message; if it is unclear, answer in ${LANGUAGE_NAMES[language]}. ` +
+  "In Arabic, write clear Modern Standard Arabic with the digits 0-9, and use these names: " +
+  "عطارد، الزهرة، الأرض، المريخ، المشتري، زحل، أورانوس، نبتون، بلوتو (كوكب قزم).";
 
 export interface Answer {
   reply: string;
@@ -37,9 +45,11 @@ async function askModel(ai: Ai, model: string, chat: ChatRequest): Promise<strin
   const context =
     chat.selectedPlanet === null ? "" : `\n\nThe user currently has ${chat.selectedPlanet} selected in the app.`;
 
+  const language = chat.language === null ? "" : languagePrompt(chat.language);
+
   const result = await ai.run(model, {
     messages: [
-      { role: "system", content: SYSTEM_PROMPT + context },
+      { role: "system", content: SYSTEM_PROMPT + language + context },
       ...chat.history,
       { role: "user", content: chat.message },
     ],

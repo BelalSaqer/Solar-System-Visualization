@@ -16,14 +16,19 @@ no secret, and everything it uses is on the Workers Free plan.
 
 ```http
 POST /
-{ "message": "Why is Mars red?", "history": [{ "role": "user", "content": "..." }], "selectedPlanet": "Mars" }
+{ "message": "Why is Mars red?", "history": [{ "role": "user", "content": "..." }], "selectedPlanet": "Mars", "language": "ar" }
 
 200 { "reply": "..." }
-4xx / 5xx { "error": "text that can be shown to the user" }
+4xx / 5xx { "error": "English text that can be shown to the user", "code": "daily_limit" }
 ```
 
 Only `message` is required, up to 500 characters. From `history`, the last 10 turns are used
 and each is cut to 500 characters. A `selectedPlanet` the app does not know is ignored.
+`language` is the app's, `ar` or `en`: the model answers in the language of the question, and in
+this one if that is unclear. Anything else is ignored, as in versions before 2.1, which send none.
+
+The app shows its own text for each `code`, so that it is in the user's language. The codes are
+in `src/validation.ts`.
 
 | Status | When |
 |---|---|
@@ -66,10 +71,11 @@ To replace one, change it there and deploy. The Worker reads both reply formats 
 AI models use. When the fallback answers, the Worker logs `fallback_model_answered` and the
 `X-Chat-Model` header of the reply starts with `fallback`. The weekly live check reports that.
 
-The daily limit of 300 assumes about 30 Neurons for the longest possible message, with either
-model, which stays inside the free 10,000. That holds for English: 500 characters are about 125
-tokens. Text in scripts like Chinese can take one token per character and cost about twice as
-much. If the allowance runs out, Workers AI refuses further calls until 00:00 UTC (error 3036)
+Measured in December 2026, a short Arabic question costs 3 to 8 Neurons. The longest possible one,
+with a full history and an answer of 600 tokens, costs about 37 with the first model and 36 with
+the fallback (2,200 and 2,600 tokens in). English costs less. So the free 10,000 cover the daily
+limit of 300 unless nearly all of a day's messages are that long in Arabic, or in a script like
+Chinese, which can take one token per character. If the allowance runs out, Workers AI refuses further calls until 00:00 UTC (error 3036)
 and the app says so. Nobody is billed.
 
 A visitor is an IP address. IPv6 addresses are counted by their first 64 bits for the hour and
