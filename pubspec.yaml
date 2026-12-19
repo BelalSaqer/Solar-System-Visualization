@@ -1,7 +1,7 @@
 name: solar_system_flutter
 description: An interactive solar system with a space timeline, a quiz, NASA's picture of the day and an AI assistant.
 publish_to: 'none'
-version: 2.0.0+2
+version: 2.1.0+3
 
 environment:
   sdk: ^3.13.0

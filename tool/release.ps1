@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 $project = 'solar-system-3d-viz'
 $site = "https://$project.web.app/"
 $firebase = "$env:APPDATA\npm\firebase.cmd"
-$tag = 'v2.0.0'
+$tag = 'v2.1.0'
 
 # PowerShell 5.1 carries on when a program fails, so every program runs through
 # this, which stops on a non-zero exit code.
