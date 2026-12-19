@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import '../utils/external_link.dart';
 
-/// The textures' licence, for the licence page that Flutter builds.
-void registerTextureLicence() {
+/// The licences of the textures and the Arabic font, for the licence page that
+/// Flutter builds.
+void registerLicences() {
   LicenseRegistry.addLicense(() async* {
     yield const LicenseEntryWithLineBreaks(
       ['Solar System Scope textures'],
@@ -14,6 +16,9 @@ void registerTextureLicence() {
       '(https://www.solarsystemscope.com/textures/), used under the Creative Commons '
       'Attribution 4.0 International licence (https://creativecommons.org/licenses/by/4.0/).',
     );
+    yield LicenseEntryWithLineBreaks(const [
+      'IBM Plex Sans Arabic',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
 }
 

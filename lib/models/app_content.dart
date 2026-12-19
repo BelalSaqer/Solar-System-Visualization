@@ -11,7 +11,16 @@ class AppContent {
   /// The names of the spacecraft in the solar system.
   final Map<String, String> missions;
 
-  const AppContent({required this.planets, required this.questions, required this.events, required this.missions});
+  /// January to December.
+  final List<String> months;
+
+  const AppContent({
+    required this.planets,
+    required this.questions,
+    required this.events,
+    required this.missions,
+    required this.months,
+  });
 
   String planetName(String planet) => planets[planet]!.name;
 }

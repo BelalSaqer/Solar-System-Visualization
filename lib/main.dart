@@ -10,11 +10,17 @@ import 'services/saved_apod_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/credits_dialog.dart';
 
-void main() {
-  registerTextureLicence();
+/// Arabic has no switch yet. To look at it: `--dart-define=APP_LANGUAGE=ar`.
+const _locale = Locale(String.fromEnvironment('APP_LANGUAGE', defaultValue: 'en'));
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  registerLicences();
+  await prepareLanguage(_locale);
   final client = http.Client();
   runApp(
     SolarSystemApp(
+      locale: _locale,
       apodService: NasaApodService(client),
       savedApodService: const SavedApodService(),
       chatService: WorkerChatService(client),
@@ -24,6 +30,8 @@ void main() {
 }
 
 class SolarSystemApp extends StatelessWidget {
+  /// [prepareLanguage] must have loaded it.
+  final Locale locale;
   final ApodService apodService;
   final ApodService savedApodService;
   final ChatService chatService;
@@ -31,6 +39,7 @@ class SolarSystemApp extends StatelessWidget {
 
   const SolarSystemApp({
     super.key,
+    required this.locale,
     required this.apodService,
     required this.savedApodService,
     required this.chatService,
@@ -40,12 +49,12 @@ class SolarSystemApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      // Arabic joins when its layout, font and language switch are ready.
-      supportedLocales: const [Locale('en')],
-      localizationsDelegates: appLocalizationsDelegates,
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: localizationsDelegatesFor(locale),
       onGenerateTitle: (context) => context.l10n.appName,
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
+      theme: buildAppTheme(locale),
       home: HomeScreen(
         apodService: apodService,
         savedApodService: savedApodService,

@@ -34,9 +34,16 @@ void useScreen(WidgetTester tester, Size size, {double textScale = 1}) {
 }
 
 /// The solar system never stops moving, so use pump and never pumpAndSettle.
-Future<void> pumpApp(WidgetTester tester, {ApodService? apod, ChatService? chat, PreferencesStore? preferences}) async {
+Future<void> pumpApp(
+  WidgetTester tester, {
+  Locale locale = const Locale('en'),
+  ApodService? apod,
+  ChatService? chat,
+  PreferencesStore? preferences,
+}) async {
   await tester.pumpWidget(
     SolarSystemApp(
+      locale: locale,
       apodService: apod ?? FakeApodService.failing(),
       savedApodService: FakeApodService.failing(),
       chatService: chat ?? FakeChatService(),
@@ -51,8 +58,8 @@ Widget inApp(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
   debugShowCheckedModeBanner: false,
   locale: locale,
   supportedLocales: AppLocalizations.supportedLocales,
-  localizationsDelegates: appLocalizationsDelegates,
-  theme: buildAppTheme(),
+  localizationsDelegates: localizationsDelegatesFor(locale),
+  theme: buildAppTheme(locale),
   home: Scaffold(body: child),
 );
 
@@ -84,8 +91,8 @@ class SheetHarness {
     return harness;
   }
 
-  Future<void> open(WidgetTester tester, InfoPanel panel) async {
-    await tester.pumpWidget(inApp(const SizedBox.expand()));
+  Future<void> open(WidgetTester tester, InfoPanel panel, {Locale locale = const Locale('en')}) async {
+    await tester.pumpWidget(inApp(const SizedBox.expand(), locale: locale));
     unawaited(
       showInfoSheet(
         tester.element(find.byType(SizedBox).first),

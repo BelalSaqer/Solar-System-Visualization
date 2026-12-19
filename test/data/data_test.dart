@@ -108,6 +108,7 @@ void main() {
       }
       expect({for (final planet in content.planets.values) planet.name}, hasLength(planets.length));
       expect(content.questions.values.toSet(), hasLength(quizQuestions.length));
+      expect(content.months.toSet(), hasLength(12));
 
       final pages = [
         for (final planet in content.planets.values) planet.wikipediaUrl,

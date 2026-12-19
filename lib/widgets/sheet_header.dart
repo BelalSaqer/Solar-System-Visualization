@@ -38,7 +38,7 @@ class SheetHeader extends StatelessWidget {
           Row(
             children: [
               const SizedBox(width: 8),
-              Expanded(child: _buildTabs()),
+              Expanded(child: _buildTabs(ownFontOf(context))),
               IconButton(
                 onPressed: () => Navigator.of(context).pop(),
                 tooltip: context.l10n.close,
@@ -52,7 +52,7 @@ class SheetHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildTabs() {
+  Widget _buildTabs(String? font) {
     return TabBar(
       controller: tabs,
       isScrollable: true,
@@ -61,8 +61,8 @@ class SheetHeader extends StatelessWidget {
       indicatorColor: AppColors.accent,
       labelColor: AppColors.text,
       unselectedLabelColor: AppColors.bodyText,
-      labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-      unselectedLabelStyle: const TextStyle(fontSize: 14),
+      labelStyle: TextStyle(fontFamily: font, fontSize: 14, fontWeight: FontWeight.w600),
+      unselectedLabelStyle: TextStyle(fontFamily: font, fontSize: 14),
       // Narrow enough for all five tabs to fit on a phone.
       labelPadding: const EdgeInsets.symmetric(horizontal: 9),
       overlayColor: WidgetStateProperty.resolveWith(

@@ -32,6 +32,10 @@ flutter:
   assets:
     - assets/apod/saved.jpg
     - assets/apod/saved.json
+    - assets/fonts/IBMPlexSansArabic-Bold.ttf
+    - assets/fonts/IBMPlexSansArabic-Regular.ttf
+    - assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+    - assets/fonts/OFL.txt
     - assets/textures/2k_asteroid_1.jpg
     - assets/textures/2k_asteroid_2.jpg
     - assets/textures/2k_asteroid_3.jpg

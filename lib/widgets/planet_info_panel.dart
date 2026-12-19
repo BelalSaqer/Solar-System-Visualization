@@ -54,7 +54,7 @@ class PlanetInfoPanel extends StatelessWidget {
           ),
         const SizedBox(height: 16),
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(
             onPressed: () => openExternalUrl(context, text.wikipediaUrl),
             icon: const Icon(Icons.open_in_new, size: 18),

@@ -13,6 +13,7 @@ import '../render/solar_system_painter.dart';
 import '../render/texture_store.dart';
 import '../scene/solar_scene.dart';
 import '../state/home_controller.dart' show CameraRequest;
+import '../theme/app_theme.dart';
 import 'zoom_buttons.dart';
 
 /// The moving solar system, with its gestures and zoom buttons.
@@ -253,11 +254,13 @@ class _SolarSystemViewState extends State<SolarSystemView> with SingleTickerProv
           ),
         ),
         Padding(
-          padding: widget.obscured + const EdgeInsets.fromLTRB(0, 0, 8, 12),
+          padding: widget.obscured.add(const EdgeInsetsDirectional.only(end: 8, bottom: 12)),
           child: LayoutBuilder(
             builder: (context, constraints) => Align(
               // A high view has free space below the system.
-              alignment: constraints.maxHeight > constraints.maxWidth ? Alignment.bottomRight : Alignment.centerRight,
+              alignment: constraints.maxHeight > constraints.maxWidth
+                  ? AlignmentDirectional.bottomEnd
+                  : AlignmentDirectional.centerEnd,
               child: ZoomButtons(
                 onZoomIn: () => _zoom(_buttonZoom),
                 onZoomOut: () => _zoom(1 / _buttonZoom),
@@ -290,6 +293,8 @@ class _SolarSystemViewState extends State<SolarSystemView> with SingleTickerProv
                 scene: _scene,
                 layers: _layers!,
                 content: context.content,
+                textDirection: Directionality.of(context),
+                fontFamily: ownFontOf(context),
                 selectedPlanet: widget.selectedPlanet.name,
                 onSelectPlanet: widget.onSelectPlanet,
                 textScaler: MediaQuery.textScalerOf(context),

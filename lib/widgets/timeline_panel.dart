@@ -49,16 +49,16 @@ class _TimelineEntry extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         if (!isLast)
-          const Positioned(
+          const PositionedDirectional(
             key: Key('timeline-line'),
-            left: 5,
+            start: 5,
             top: 28,
             bottom: -8,
             width: 2,
             child: ColoredBox(color: Colors.white24),
           ),
-        Positioned(
-          left: 0,
+        PositionedDirectional(
+          start: 0,
           top: 12,
           child: Container(
             width: 12,
@@ -67,7 +67,7 @@ class _TimelineEntry extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(left: 22, bottom: 12),
+          padding: const EdgeInsetsDirectional.only(start: 22, bottom: 12),
           child: MergeSemantics(
             child: Semantics(
               button: true,

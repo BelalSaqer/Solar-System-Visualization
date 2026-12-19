@@ -97,11 +97,8 @@ void main() {
     }
   });
 
-  testWidgets('dates are written out, with the digits 0-9', (tester) async {
-    // Loads the names of the months, as the app does.
-    await tester.pumpWidget(inApp(const SizedBox()));
+  test('dates are written out, with the digits 0-9', () {
     expect(en.longDate(DateTime(2026, 12, 11)), '11 December 2026');
-    await tester.pumpWidget(inApp(const SizedBox(), locale: const Locale('ar')));
     expect(ar.longDate(DateTime(2026, 12, 11)), '11 ديسمبر 2026');
   });
 

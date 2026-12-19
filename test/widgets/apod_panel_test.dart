@@ -65,7 +65,7 @@ void main() {
     try {
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: appLocalizationsDelegates,
+          localizationsDelegates: localizationsDelegatesFor(const Locale('en')),
           theme: buildAppTheme(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),

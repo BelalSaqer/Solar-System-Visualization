@@ -92,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ? l10n.eventWithYear(text.title, event.date)
                 : l10n.eventFlyingTo(text.title, event.date, l10n.content.planetName(planet)),
           ),
-          // Narrow enough to leave the zoom buttons at the right edge free.
+          // Narrow enough to leave the zoom buttons at the edge free.
           width: min(560, sceneWidth - 2 * 64),
           // A snackbar with an action stays forever unless told otherwise.
           persist: persist,
@@ -119,6 +119,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final showSidebar = hasSidebar(MediaQuery.sizeOf(context));
+    // The sidebar is on the right, or on the left in Arabic.
+    final rightToLeft = Directionality.of(context) == TextDirection.rtl;
     return Material(
       color: AppColors.background,
       child: ListenableBuilder(
@@ -128,13 +130,15 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,
-                removeRight: showSidebar,
+                removeLeft: showSidebar && rightToLeft,
+                removeRight: showSidebar && !rightToLeft,
                 child: _buildScene(withTimelineButton: !showSidebar),
               ),
             ),
             if (showSidebar)
               SafeArea(
-                left: false,
+                left: rightToLeft,
+                right: !rightToLeft,
                 child: TimelineSidebar(selectedEvent: _home.selectedEvent, onEventSelect: _selectEvent),
               ),
           ],
@@ -187,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Padding(
                     padding: EdgeInsets.all(gap),
                     child: Align(
-                      alignment: isShort ? Alignment.topLeft : Alignment.topCenter,
+                      alignment: isShort ? AlignmentDirectional.topStart : Alignment.topCenter,
                       child: ControlsBar(orbiting: _home.orbiting, onToggleOrbiting: _home.toggleOrbiting),
                     ),
                   ),

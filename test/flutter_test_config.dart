@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solar_system_flutter/l10n/l10n.dart';
 
 /// Runs before the tests of every file. Loads the fonts the app really uses:
 /// the test font draws each letter as a wide square, so nothing has its real size.
@@ -17,6 +19,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     for (final weight in ['regular', 'medium', 'bold']) files['roboto-$weight.ttf']!,
   ]);
   await _load('MaterialIcons', [files['materialicons-regular.otf']!]);
+  await prepareLanguage(const Locale('ar'));
   await testMain();
 }
 

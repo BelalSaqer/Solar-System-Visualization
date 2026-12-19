@@ -21,7 +21,7 @@ class TimelineSidebar extends StatelessWidget {
       width: width,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border(left: BorderSide(color: AppColors.primary.withValues(alpha: 0.2))),
+        border: BorderDirectional(start: BorderSide(color: AppColors.primary.withValues(alpha: 0.2))),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) => Column(

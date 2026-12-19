@@ -64,6 +64,10 @@ class SolarSystemPainter extends CustomPainter {
 
   /// The names of the planets and spacecraft.
   final AppContent content;
+
+  /// Of the names. The scene itself is the same in every language.
+  final TextDirection textDirection;
+  final String? fontFamily;
   final String selectedPlanet;
   final ValueChanged<Planet> onSelectPlanet;
   final TextScaler textScaler;
@@ -77,6 +81,8 @@ class SolarSystemPainter extends CustomPainter {
     required this.scene,
     required this.layers,
     required this.content,
+    required this.textDirection,
+    required this.fontFamily,
     required this.selectedPlanet,
     required this.onSelectPlanet,
     required this.textScaler,
@@ -92,7 +98,14 @@ class SolarSystemPainter extends CustomPainter {
     layers.background.paint(canvas, size, time);
     paintOrbits(canvas, projection, scene.planets, selectedPlanet: selectedPlanet);
     layers.belt.paint(canvas, projection, time);
-    layers.missions.paint(canvas, size, projection, scene.planets, time, textScaler, content.missions);
+    layers.missions.paint(
+      canvas,
+      size,
+      projection,
+      scene.planets,
+      time,
+      MissionLabels(content.missions, textDirection, fontFamily, textScaler),
+    );
     for (final body in scene.bodiesByDepth()) {
       if (body.planet == null) {
         paintSun(canvas, body, projection, time, layers.globes, map: layers.textures[sunTexture]);
@@ -108,6 +121,8 @@ class SolarSystemPainter extends CustomPainter {
       oldDelegate._fit != _fit ||
       oldDelegate.selectedPlanet != selectedPlanet ||
       oldDelegate.content != content ||
+      oldDelegate.textDirection != textDirection ||
+      oldDelegate.fontFamily != fontFamily ||
       oldDelegate.textScaler != textScaler;
 
   /// One button per planet. A planet outside the view gets its button at the
@@ -125,7 +140,7 @@ class SolarSystemPainter extends CustomPainter {
             button: true,
             selected: planet.name == selectedPlanet,
             sortKey: OrdinalSortKey(index.toDouble()),
-            textDirection: TextDirection.ltr,
+            textDirection: textDirection,
             onTap: () => onSelectPlanet(planet),
           ),
         ),
