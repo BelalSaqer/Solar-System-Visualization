@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Minor and patch updates of the Flutter packages, with `material_ui` 1.14.0.
+
 ## 2.2.0 (December 2026)
 
 ### New

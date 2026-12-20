@@ -15,8 +15,8 @@ dependencies:
 
   http: ^1.7.0
   intl: ^0.20.3
-  # Replaces flutter/material.dart. Pinned: it is new and still changing.
-  material_ui: 1.13.0
+  # Replaces flutter/material.dart. New and still changing: check the goldens after an update.
+  material_ui: ^1.14.0
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
   web: ^1.1.1
