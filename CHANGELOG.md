@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In Arabic, the button that translates NASA's text is above it, next to the
+  note that it is in English.
 - On a slow connection the loading picture stays until the app is there, and
   says after 15 seconds that it is still loading. Before, the page turned white.
 - The Worker's daily limits count what a message can cost, not messages: 5,500

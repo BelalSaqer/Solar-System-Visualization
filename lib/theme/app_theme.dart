@@ -41,6 +41,13 @@ final ButtonStyle sceneButtonStyle = ButtonStyle(
   shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
 );
 
+/// For the buttons of the picture of the day.
+final ButtonStyle accentButtonStyle = OutlinedButton.styleFrom(
+  foregroundColor: AppColors.accent,
+  side: const BorderSide(color: AppColors.accent),
+  minimumSize: const Size(88, 48),
+);
+
 /// The font for text that doesn't take its style from the theme: [arabicFont] in
 /// Arabic, otherwise null for the default.
 String? ownFontOf(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar' ? arabicFont : null;

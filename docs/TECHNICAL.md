@@ -95,7 +95,7 @@ The textures shrank from 10.2 MB to 1.3 MB.
 hour if it isn't today's. When NASA can't be reached, takes longer than the time limit or sends something unreadable, the
 panel shows an entry that comes with the app, with its own date, a note and a Retry button.
 
-**Its Arabic translation** is asked for when someone presses the button under the text, in the Arabic app only. The app sends
+**Its Arabic translation** is asked for when someone presses the button above the text, in the Arabic app only. The app sends
 the date; the Worker reads the text from NASA, translates it once and keeps it for everyone. `ApodController` keeps it too,
 so switching back and forth asks nobody. A new picture starts in English again. If anything fails, the English text and the
 button stay. The saved entry already has an Arabic text and gets no button.
