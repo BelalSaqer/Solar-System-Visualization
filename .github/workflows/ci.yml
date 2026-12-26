@@ -16,7 +16,7 @@ concurrency:
 env:
   # The version used for development. Change it on purpose: a new Flutter can
   # change lints, formatting and golden images.
-  FLUTTER_VERSION: 3.50.0
+  FLUTTER_VERSION: 3.50.3
 
 jobs:
   check:
