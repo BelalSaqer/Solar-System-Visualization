@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On wide screens the Tab key goes through all buttons of the scene first, then
+  through the timeline.
 - The credits, the choice of language and the buttons at the top can be used
   with large text on small and narrow screens.
 - In Arabic, the button that translates NASA's text is above it, next to the
