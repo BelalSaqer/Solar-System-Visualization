@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_system_flutter/data/planets_data.dart';
 import 'package:solar_system_flutter/models/planet.dart';
+import 'package:solar_system_flutter/render/name_labels.dart';
 import 'package:solar_system_flutter/render/solar_system_painter.dart';
 import 'package:solar_system_flutter/scene/solar_scene.dart';
 import 'package:solar_system_flutter/state/home_controller.dart';
@@ -147,6 +148,29 @@ void main() {
           expect(nameAfter(0.2), isTrue);
         }
       });
+    });
+
+    testWidgets('is not in a corner that the round planet does not reach', (tester) async {
+      await showView(tester);
+      final painter = [for (final paint in tester.widgetList<CustomPaint>(find.byType(CustomPaint))) paint.painter]
+          .whereType<SolarSystemPainter>()
+          .single;
+      // 113 pixels from the corner of the view.
+      const center = Offset(-80, -80);
+      for (final (radius, isThere) in [(100.0, false), (120.0, true)]) {
+        final canvas = TestRecordingCanvas();
+        painter.layers.planets.paintName(
+          canvas,
+          SceneBody(planets[4], center, radius),
+          painter.scene.camera.projection,
+          0,
+          bodies: const [],
+          name: 'Jupiter',
+          style: const LabelStyle(TextDirection.ltr, null, TextScaler.noScaling),
+          area: Offset.zero & desktop,
+        );
+        expect(canvas.invocations.isNotEmpty, isThere, reason: 'radius $radius');
+      }
     });
 
     testWidgets('is in Arabic in the Arabic app', (tester) async {

@@ -103,7 +103,7 @@ class PlanetsLayer {
     required LabelStyle style,
     required Rect area,
   }) {
-    if (!area.overlaps(Rect.fromCircle(center: body.center, radius: body.radius))) return;
+    if (area.isEmpty || !_touches(area, body)) return;
     final planet = body.planet!;
     var reach = 1.0;
     if (planet.ringTexture != null) {

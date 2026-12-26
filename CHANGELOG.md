@@ -5,7 +5,7 @@
 ### For visitors
 - The selected planet shows its name, like the spacecraft do. It is below the
   planet, or above it while another planet or the Sun is there, and never on
-  one of them.
+  one of them. It is only there while a part of the planet is.
 - In Arabic, the button that translates NASA's text is above it, next to the
   note that it is in English.
 - On a slow connection the loading picture stays until the app is there, and
@@ -25,7 +25,7 @@
 ### Under the hood
 - Minor and patch updates of the Flutter packages, with `material_ui` 1.14.0,
   and Flutter 3.50.3 in CI.
-- 386 tests with 93.2% line coverage, 17 of them pictures, and 127 tests for
+- 387 tests with 93.2% line coverage, 17 of them pictures, and 127 tests for
   the Worker.
 
 ## 2.2.0 (December 2026)
