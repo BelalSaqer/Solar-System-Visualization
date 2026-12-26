@@ -96,7 +96,7 @@ npx wrangler deploy
 ```
 
 A new account needs `npx wrangler login` first. Wrangler then prints the Worker's address,
-which the app reads from its chat service.
+which the app has in `lib/services/worker_endpoint.dart`.
 
 ## Change the model
 

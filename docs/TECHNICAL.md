@@ -42,7 +42,7 @@ flowchart TD
 | `scene` | Where things are: camera, orbits, lighting, globes, hit testing | Canvas, widgets |
 | `render` | Painters and texture loading. Takes the Sun and asteroid texture names from `data` | State, services |
 | `services` | `ApodService`, `ChatService`, `TranslationService`, `PreferencesStore`: an interface and its implementation | Widgets, state |
-| `state` | One controller each for the home screen, quiz, chat and picture of the day | Widgets |
+| `state` | One controller each for the home screen, quiz, chat, picture of the day and language | Widgets |
 | `widgets`, `screens` | What the user sees. The timeline panel reads its events from `data` | Widgets don't use services |
 | `theme`, `utils` | Colors, layout limits, small helpers | |
 
@@ -132,8 +132,8 @@ the app can show it in its own words. Its second address, `/translate`, translat
 
 ## Security and privacy
 
-- **No secrets.** NASA's endpoint needs no key and the Worker uses a binding. `tool/build_web.dart` fails if `main.dart.js`
-  contains anything that looks like a NASA or Google key.
+- **No secrets.** NASA's endpoint needs no key and the Worker uses a binding. `tool/build_web.dart` fails if a JavaScript,
+  JSON or HTML file of the build contains anything that looks like a NASA or Google key.
 - **The Worker is public.** It only answers browsers on the app's own site, but other programs can call it too. The limits are
   what protects the free allowance. If counting fails, messages are refused.
 - **Costs.** Firebase Spark and Workers Free have no payment method. When a free limit is reached, a service stops; nobody is billed.
@@ -213,7 +213,7 @@ Actions → Live check → Enable workflow. It can also be started there at any 
 
 ## Build and release
 
-Flutter 3.50.0 or newer 3.x, and Node 22 or newer for the Worker.
+Flutter 3.50.3 or newer 3.x, and Node 22 or newer for the Worker.
 
 ```bash
 flutter pub get

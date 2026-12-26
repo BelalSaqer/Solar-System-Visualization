@@ -7,9 +7,9 @@ Some were broken without anyone noticing.
 
 ## Decision
 
-`ApodService`, `ChatService` and `PreferencesStore` are interfaces. `main.dart` is the only place that creates the real ones.
-Every failure becomes a `ServiceException` whose message is written for the user, so a controller never has to
-interpret an HTTP status.
+`ApodService`, `ChatService`, `PreferencesStore` and, since 2.2.0, `TranslationService` are interfaces. `main.dart` is the only
+place that creates the real ones. Every failure becomes a `ServiceException` with a code that the app turns into a sentence in the
+user's language, so a controller never has to interpret an HTTP status.
 
 The bundled picture of the day is simply a second `ApodService`.
 

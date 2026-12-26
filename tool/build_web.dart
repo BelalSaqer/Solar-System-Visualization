@@ -4,9 +4,9 @@ import 'dart:io';
 ///
 ///     dart run tool/build_web.dart
 ///
-/// Anyone can read a web build, so this fails if the result contains something
-/// that looks like an API key in any of its JavaScript, JSON or HTML files. Version 1 shipped its NASA key that way.
-/// Arguments are passed on to `flutter build web --release`.
+/// Anyone can read a web build, so this fails if one of its JavaScript, JSON or
+/// HTML files contains something that looks like an API key. Version 1 shipped
+/// its NASA key that way. Arguments are passed on to `flutter build web --release`.
 Future<void> main(List<String> args) async {
   final build = await Process.start(
     'flutter',
@@ -25,7 +25,7 @@ Future<void> main(List<String> args) async {
     if (keys.isNotEmpty) found[file.path] = keys;
   }
   if (found.isEmpty) {
-    stdout.writeln('No API keys in the JavaScript and JSON files of build/web.');
+    stdout.writeln('No API keys in the JavaScript, JSON and HTML files of build/web.');
     return;
   }
   // Not printed in full: CI logs can be public too.
