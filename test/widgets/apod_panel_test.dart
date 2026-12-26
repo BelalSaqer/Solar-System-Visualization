@@ -239,12 +239,19 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets('starts at its note and title, also when the button was far below', (tester) async {
-        await showPanel(tester, locale: arabic, size: const Size(844, 390));
-        for (final label in ['ترجم إلى العربية', 'عرض النص الإنجليزي']) {
-          await press(tester, label);
-          final note = label == 'ترجم إلى العربية' ? ar.apodTranslationNote : ar.apodEnglishNote;
-          expect(tester.getTopLeft(find.text(note)).dy, inInclusiveRange(0, 100), reason: label);
+      testWidgets('has its button between the note and the text, both ways', (tester) async {
+        await showPanel(tester, locale: arabic);
+        for (final (label, note, title) in [
+          ('ترجم إلى العربية', ar.apodEnglishNote, 'Galaxies in the Furnace'),
+          ('عرض النص الإنجليزي', ar.apodTranslationNote, isolatedTitle),
+        ]) {
+          final button = find.widgetWithText(OutlinedButton, label);
+          // On the first screen, without scrolling.
+          expect(button.hitTestable(), findsOneWidget, reason: label);
+          expect(tester.getRect(button).top, greaterThanOrEqualTo(tester.getRect(find.text(note)).bottom));
+          expect(tester.getRect(button).bottom, lessThan(tester.getRect(find.text(title)).top));
+          await tester.tap(button);
+          await tester.pumpAndSettle();
         }
       });
 

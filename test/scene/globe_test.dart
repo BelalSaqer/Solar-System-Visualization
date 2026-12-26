@@ -45,11 +45,13 @@ void main() {
     test('has its north pole on top, and turns from west to east', () {
       expect(pose().north.y, greaterThan(0));
       // A place in front moves to the right, as on Earth seen from space.
+      Vec3 onEquator(GlobePose pose, double longitude) =>
+          pose.zeroEast * math.cos(longitude) + pose.ninetyEast * math.sin(longitude);
       final longitude = List.generate(
         360,
         (i) => i * math.pi / 180,
-      ).reduce((a, b) => pose().surfacePoint(a, 0).z > pose().surfacePoint(b, 0).z ? a : b);
-      expect(pose(spin: 0.1).surfacePoint(longitude, 0).x, greaterThan(pose().surfacePoint(longitude, 0).x));
+      ).reduce((a, b) => onEquator(pose(), a).z > onEquator(pose(), b).z ? a : b);
+      expect(onEquator(pose(spin: 0.1), longitude).x, greaterThan(onEquator(pose(), longitude).x));
     });
 
     test('covers the whole disc with the side that faces the viewer', () {

@@ -42,7 +42,7 @@ flowchart TD
 | `scene` | Where things are: camera, orbits, lighting, globes, hit testing | Canvas, widgets |
 | `render` | Painters and texture loading. Takes the Sun and asteroid texture names from `data` | State, services |
 | `services` | `ApodService`, `ChatService`, `TranslationService`, `PreferencesStore`: an interface and its implementation | Widgets, state |
-| `state` | One controller each for the home screen, quiz, chat and picture of the day | Widgets |
+| `state` | One controller each for the home screen, quiz, chat, picture of the day and language | Widgets |
 | `widgets`, `screens` | What the user sees. The timeline panel reads its events from `data` | Widgets don't use services |
 | `theme`, `utils` | Colors, layout limits, small helpers | |
 
@@ -95,7 +95,7 @@ The textures shrank from 10.2 MB to 1.3 MB.
 hour if it isn't today's. When NASA can't be reached, takes longer than the time limit or sends something unreadable, the
 panel shows an entry that comes with the app, with its own date, a note and a Retry button.
 
-**Its Arabic translation** is asked for when someone presses the button under the text, in the Arabic app only. The app sends
+**Its Arabic translation** is asked for when someone presses the button above the text, in the Arabic app only. The app sends
 the date; the Worker reads the text from NASA, translates it once and keeps it for everyone. `ApodController` keeps it too,
 so switching back and forth asks nobody. A new picture starts in English again. If anything fails, the English text and the
 button stay. The saved entry already has an Arabic text and gets no button.
@@ -125,14 +125,15 @@ is the app's own, chosen by the code that the Worker sends.
 ## The chat Worker
 
 Described in [worker/README.md](../worker/README.md): request format, limits, models, deployment. In short: no API key, a
-Durable Object counts 20 messages an hour and 40 a day per visitor and 300 a day in total, and a fallback model answers if the main one is
+Durable Object allows 20 messages an hour per visitor, and 1,500 Neurons a day per visitor and 5,500 in total: what each call of
+a model can cost at most is booked before it is made. A fallback model answers if the main one is
 retired or unavailable. Arabic questions have their own fallback. The app sends its language; every error has a `code`, so that
 the app can show it in its own words. Its second address, `/translate`, translates NASA's newest pictures of the day.
 
 ## Security and privacy
 
-- **No secrets.** NASA's endpoint needs no key and the Worker uses a binding. `tool/build_web.dart` fails if `main.dart.js`
-  contains anything that looks like a NASA or Google key.
+- **No secrets.** NASA's endpoint needs no key and the Worker uses a binding. `tool/build_web.dart` fails if a JavaScript,
+  JSON or HTML file of the build contains anything that looks like a NASA or Google key.
 - **The Worker is public.** It only answers browsers on the app's own site, but other programs can call it too. The limits are
   what protects the free allowance. If counting fails, messages are refused.
 - **Costs.** Firebase Spark and Workers Free have no payment method. When a free limit is reached, a service stops; nobody is billed.
@@ -141,7 +142,8 @@ the app can show it in its own words. Its second address, `/translate`, translat
 | To | What | Kept |
 |---|---|---|
 | The chat Worker and Workers AI | Messages, up to 10 earlier turns, the selected planet's name, the app's language | Not stored by this project |
-| The chat Worker | IP address (IPv6: the first half), to count messages and translations | Deleted when its hour is over |
+| The chat Worker | IP address (IPv6: the first half), to count messages and translations for an hour | Deleted when its hour is over |
+| The chat Worker | IP address (IPv6: the first 48 bits), to count the Neurons of a day | Deleted at 00:00 UTC |
 | The chat Worker | The date of the picture, when someone asks for its translation | NASA's text and its translation, for 14 days or until the next one after that. Nothing about the person |
 | NASA | A normal web request when the tab is opened | Decided by NASA |
 | Google (Firebase Hosting, fonts, Flutter's engine) | Normal web requests | Decided by Google |
@@ -178,15 +180,16 @@ flutter test --coverage; dart run tool/coverage.dart
 cd worker; npm ci; npm test
 ```
 
-On 19 December 2026: 356 tests for the app, 17 of them golden pictures, 117 for the Worker and 10 for the live check, all passing.
-Line coverage of `lib/` is 93.5 % of 2,097 lines, without the generated texts; the data files hold no code to run and are checked by `test/data`.
+On 26 December 2026: 384 tests for the app, 17 of them golden pictures, 127 for the Worker and 10 for the live check, all passing.
+Line coverage of `lib/` is 93.2 % of 2,099 lines, without the generated texts; the data files hold no code to run and are checked by `test/data`.
 
 The web build of 2.0.0 was also used by a script that acts like a person (`tap` only on buttons fully on screen, real drags,
 pinches and the mouse wheel, a screenshot after each step) at 390 × 844, 844 × 390 and 1440 × 900: turning and zooming,
 a planet, the timeline, the whole quiz, the picture of the day, one chat message to the live Worker, and the picture of
 the day with NASA blocked, then reachable again. The build of 2.1.0 was used the same way in both languages at the three sizes:
 every panel, the whole quiz, a question to a local copy of the Worker, switching the language and a new visit. With 2.2.0: the
-translation at the three sizes, back to English and again, and a failure of the model followed by a second try.
+translation at the three sizes, back to English and again, and a failure of the model followed by a second try. With 2.2.1:
+the loading page with the engine held back and with 0.8 Mbit/s, the credits with 200 % text on small screens, and the order of the Tab key.
 
 The Android build and the Worker's model calls are not covered by automated tests on real hardware or a real account.
 
@@ -211,7 +214,7 @@ Actions → Live check → Enable workflow. It can also be started there at any 
 
 ## Build and release
 
-Flutter 3.50.0 or newer 3.x, and Node 22 or newer for the Worker.
+Flutter 3.50.3 or newer 3.x, and Node 22 or newer for the Worker.
 
 ```bash
 flutter pub get

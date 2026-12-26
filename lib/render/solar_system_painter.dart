@@ -14,6 +14,7 @@ import 'background_layer.dart';
 import 'belt_layer.dart';
 import 'globe_painter.dart';
 import 'missions_layer.dart';
+import 'name_labels.dart';
 import 'orbits_layer.dart';
 import 'planets_layer.dart';
 import 'sun_layer.dart';
@@ -24,9 +25,10 @@ class SceneLayers {
   final TextureStore textures;
   final BackgroundLayer background = BackgroundLayer();
   final BeltLayer belt = BeltLayer();
-  final MissionsLayer missions = MissionsLayer();
+  final NameLabels labels = NameLabels();
+  late final MissionsLayer missions = MissionsLayer(labels);
   final GlobePainter globes = GlobePainter();
-  late final PlanetsLayer planets = PlanetsLayer(textures, globes);
+  late final PlanetsLayer planets = PlanetsLayer(textures, globes, labels);
 
   /// [onChanged] is called when a new picture changes what is on the screen.
   SceneLayers(this.textures, List<Planet> planets, VoidCallback onChanged) {
@@ -52,7 +54,7 @@ class SceneLayers {
   void dispose() {
     textures.dispose();
     belt.dispose();
-    missions.dispose();
+    labels.dispose();
   }
 }
 
@@ -94,24 +96,32 @@ class SolarSystemPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final projection = scene.camera.projection;
     final time = scene.simTime;
+    final labelStyle = LabelStyle(textDirection, fontFamily, textScaler);
     canvas.clipRect(Offset.zero & size);
     layers.background.paint(canvas, size, time);
     paintOrbits(canvas, projection, scene.planets, selectedPlanet: selectedPlanet);
     layers.belt.paint(canvas, projection, time);
-    layers.missions.paint(
-      canvas,
-      size,
-      projection,
-      scene.planets,
-      time,
-      MissionLabels(content.missions, textDirection, fontFamily, textScaler),
-    );
-    for (final body in scene.bodiesByDepth()) {
+    layers.missions.paint(canvas, size, projection, scene.planets, time, content.missions, labelStyle);
+    final bodies = scene.bodiesByDepth();
+    for (final body in bodies) {
       if (body.planet == null) {
         paintSun(canvas, body, projection, time, layers.globes, map: layers.textures[sunTexture]);
       } else {
         layers.planets.paint(canvas, body, projection, time, selected: body.planet!.name == selectedPlanet);
       }
+    }
+    // Last, so that no other planet covers it.
+    for (final body in bodies) {
+      if (body.planet?.name != selectedPlanet) continue;
+      layers.planets.paintName(
+        canvas,
+        body,
+        projection,
+        time,
+        name: content.planetName(selectedPlanet),
+        style: labelStyle,
+        area: _fit.area.intersect(Offset.zero & size),
+      );
     }
   }
 

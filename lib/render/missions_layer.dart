@@ -1,41 +1,17 @@
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart' show immutable;
-import 'package:flutter/painting.dart' show TextPainter, TextScaler, TextSpan, TextStyle;
-
 import '../models/planet.dart';
 import '../scene/missions.dart';
 import '../scene/projection.dart';
-
-/// How the names of the spacecraft are written. They are laid out again when
-/// this changes.
-@immutable
-class MissionLabels {
-  final Map<String, String> names;
-  final TextDirection textDirection;
-  final String? fontFamily;
-  final TextScaler textScaler;
-
-  const MissionLabels(this.names, this.textDirection, this.fontFamily, this.textScaler);
-
-  @override
-  bool operator ==(Object other) =>
-      other is MissionLabels &&
-      other.names == names &&
-      other.textDirection == textDirection &&
-      other.fontFamily == fontFamily &&
-      other.textScaler == textScaler;
-
-  @override
-  int get hashCode => Object.hash(names, textDirection, fontFamily, textScaler);
-}
+import 'name_labels.dart';
 
 /// The curves of the spacecraft, and a labelled dot for where each one is.
 class MissionsLayer {
   static const int _steps = 48;
 
-  final Map<String, TextPainter> _labels = {};
-  MissionLabels? _style;
+  final NameLabels _labels;
+
+  MissionsLayer(this._labels);
 
   void paint(
     Canvas canvas,
@@ -43,12 +19,9 @@ class MissionsLayer {
     SceneProjection projection,
     List<Planet> planets,
     double simTime,
-    MissionLabels style,
+    Map<String, String> names,
+    LabelStyle style,
   ) {
-    if (style != _style) {
-      _clearLabels();
-      _style = style;
-    }
     for (final mission in spaceMissions) {
       Offset place(double progress) => projection.toScreen(mission.position(progress, planets, simTime));
 
@@ -68,25 +41,12 @@ class MissionsLayer {
       final marker = place(missionProgress(simTime));
       if (!(Offset.zero & size).contains(marker)) continue;
       canvas.drawCircle(marker, 3, Paint()..color = mission.color);
-      _paintLabel(canvas, size, mission, style, marker);
+      _paintLabel(canvas, size, names[mission.name]!, mission.color, style, marker);
     }
   }
 
-  void _paintLabel(Canvas canvas, Size size, SpaceMission mission, MissionLabels style, Offset marker) {
-    final label = _labels[mission.name] ??= TextPainter(
-      text: TextSpan(
-        text: style.names[mission.name],
-        style: TextStyle(
-          color: mission.color,
-          fontFamily: style.fontFamily,
-          fontSize: 11,
-          shadows: const [Shadow(blurRadius: 3), Shadow(blurRadius: 3)],
-        ),
-      ),
-      textDirection: style.textDirection,
-      textScaler: style.textScaler,
-    )..layout();
-
+  void _paintLabel(Canvas canvas, Size size, String name, Color color, LabelStyle style, Offset marker) {
+    final label = _labels.get(name, color, style);
     // On the left of the dot when there is no room on the right.
     const gap = 7.0;
     final fitsRight = marker.dx + gap + label.width < size.width;
@@ -95,13 +55,4 @@ class MissionsLayer {
       Offset(fitsRight ? marker.dx + gap : marker.dx - gap - label.width, marker.dy - label.height / 2),
     );
   }
-
-  void _clearLabels() {
-    for (final label in _labels.values) {
-      label.dispose();
-    }
-    _labels.clear();
-  }
-
-  void dispose() => _clearLabels();
 }

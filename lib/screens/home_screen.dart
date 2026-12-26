@@ -135,21 +135,26 @@ class _HomeScreenState extends State<HomeScreen> {
       color: AppColors.background,
       child: ListenableBuilder(
         listenable: _home,
+        // Two groups, or the Tab key would jump between buttons and events at the same height.
         builder: (context, _) => Row(
           children: [
             Expanded(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeLeft: showSidebar && rightToLeft,
-                removeRight: showSidebar && !rightToLeft,
-                child: _buildScene(withTimelineButton: !showSidebar),
+              child: FocusTraversalGroup(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeLeft: showSidebar && rightToLeft,
+                  removeRight: showSidebar && !rightToLeft,
+                  child: _buildScene(withTimelineButton: !showSidebar),
+                ),
               ),
             ),
             if (showSidebar)
-              SafeArea(
-                left: rightToLeft,
-                right: !rightToLeft,
-                child: TimelineSidebar(selectedEvent: _home.selectedEvent, onEventSelect: _selectEvent),
+              FocusTraversalGroup(
+                child: SafeArea(
+                  left: rightToLeft,
+                  right: !rightToLeft,
+                  child: TimelineSidebar(selectedEvent: _home.selectedEvent, onEventSelect: _selectEvent),
+                ),
               ),
           ],
         ),

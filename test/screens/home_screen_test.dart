@@ -122,6 +122,23 @@ void main() {
     expect(order.sublist(first, first + 3), ['Zoom in', 'Zoom out', 'Show the whole system']);
   });
 
+  for (final locale in const [Locale('en'), Locale('ar')]) {
+    testWidgets('Tab goes through the whole scene, then the timeline, in ${locale.languageCode}', (tester) async {
+      useScreen(tester, desktop);
+      await pumpApp(tester, locale: locale);
+      final inTimeline = <bool>[];
+      for (var i = 0; i < 18; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focused = FocusManager.instance.primaryFocus!.context!;
+        inTimeline.add(focused.findAncestorWidgetOfExactType<TimelineSidebar>() != null);
+      }
+      // The scene itself, 3 buttons at the top, 3 to zoom and 4 at the bottom.
+      expect(inTimeline.indexOf(true), 11);
+      expect(inTimeline.sublist(11), everyElement(isTrue));
+    });
+  }
+
   testWidgets('Pause becomes Play', (tester) async {
     await pumpApp(tester);
     await tester.tap(button('Pause'));

@@ -1,8 +1,30 @@
 # Changelog
 
-## Unreleased
+## 2.2.1 (December 2026)
 
-- Minor and patch updates of the Flutter packages, with `material_ui` 1.14.0.
+### For visitors
+- The selected planet shows its name, like the spacecraft do.
+- In Arabic, the button that translates NASA's text is above it, next to the
+  note that it is in English.
+- On a slow connection the loading picture stays until the app is there, and
+  says after 15 seconds that it is still loading. Before, the page turned white.
+- The credits, the choice of language and the buttons at the top can be used
+  with large text on small and narrow screens.
+- On wide screens the Tab key goes through all buttons of the scene first, then
+  through the timeline.
+
+### Security and privacy
+- The Worker's daily limits count what a message can cost, not messages: 5,500
+  of the free 10,000 Neurons for everyone, 1,500 for one visitor. A script with
+  very long messages can no longer use up the account's allowance.
+- The privacy table in the documentation was wrong: it now says that the daily
+  counter keeps an address until 00:00 UTC.
+
+### Under the hood
+- Minor and patch updates of the Flutter packages, with `material_ui` 1.14.0,
+  and Flutter 3.50.3 in CI.
+- 384 tests with 93.2% line coverage, 17 of them pictures, and 127 tests for
+  the Worker.
 
 ## 2.2.0 (December 2026)
 

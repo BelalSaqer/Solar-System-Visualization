@@ -41,6 +41,10 @@ class LanguageChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = AppLanguage.fromCode(context.l10n.localeName)!;
     return SegmentedButton<AppLanguage>(
+      // Side by side, large text would break inside the words on a narrow screen.
+      direction: Axis.vertical,
+      // The usual round ends would cut into the first and last letters.
+      style: SegmentedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
       segments: [
         for (final language in AppLanguage.values)
           ButtonSegment(

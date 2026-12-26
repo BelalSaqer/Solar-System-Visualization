@@ -1,15 +1,16 @@
 # solar-system-chat
 
 The Cloudflare Worker behind the app's "Ask AI" panel and the Arabic translation of NASA's
-[picture of the day](#translation). For the chat it checks the request, counts it
-against two limits, asks a Workers AI model and returns the answer. It needs no API key and
+[picture of the day](#translation). For the chat it checks the request, checks
+the limits, asks a Workers AI model and returns the answer. It needs no API key and
 no secret, and everything it uses is on the Workers Free plan.
 
 | File | Job |
 |---|---|
 | `src/index.ts` | Request flow, status codes, error messages |
 | `src/validation.ts` | Body size, message, history, allowed planet names |
-| `src/rate_limiter.ts` | Durable Object that counts requests and keeps the translations |
+| `src/rate_limiter.ts` | Durable Object that counts requests and Neurons, and keeps the translations |
+| `src/cost.ts` | Prices of the models, and what a call can cost at most |
 | `src/assistant.ts` | System prompt, model call, fallback model, reading the reply |
 | `src/translation.ts` | Translation prompt, model call, checking the answer |
 | `src/apod.ts` | NASA's newest entries as plain text |
@@ -37,9 +38,9 @@ in `src/validation.ts`.
 |---|---|
 | 400, 413 | Invalid or oversized body |
 | 403 | Called from another website |
-| 429 | 20 messages an hour or 40 a day from one visitor, or 300 a day from everyone, or the free Workers AI allowance is used up |
-| 502 | No model answered, or the answer had no text |
-| 503 | The rate limiter failed. The message is refused, not let through uncounted |
+| 429 | 20 messages an hour or 1,500 Neurons a day from one visitor, or 5,500 Neurons a day from everyone ([costs](#limits-and-costs)), or the free Workers AI allowance is used up |
+| 502 | No model answered, the answer had no text, or its cost could not be booked |
+| 503 | The message could not be counted. It is refused, not let through |
 
 ## Translation
 
@@ -67,7 +68,7 @@ result. Translations are deleted after 14 days, when a new one is stored.
 | 403 | `bad_request` | Called from another website |
 | 404 | `not_found` | The date is not one of NASA's 3 newest entries |
 | 429 | `visitor_limit` | 10 requests an hour from one visitor. These are counted apart from chat messages |
-| 502 | `unavailable` | NASA, the model or the Durable Object failed, the answer was unusable, or the free allowance is used up |
+| 502 | `unavailable` | NASA, the model or the Durable Object failed, the answer was unusable, or the day's Neurons are used up |
 
 Only `CHAT_MODEL` translates; there is no fallback. An answer that is cut off, empty or not in
 Arabic is never stored. If one is unusable or lost a number, the model is asked once more. If a
@@ -95,7 +96,7 @@ npx wrangler deploy
 ```
 
 A new account needs `npx wrangler login` first. Wrangler then prints the Worker's address,
-which the app reads from its chat service.
+which the app has in `lib/services/worker_endpoint.dart`.
 
 ## Change the model
 
@@ -107,7 +108,8 @@ Cloudflare retires models from time to time. The models are named in `wrangler.t
 | `CHAT_FALLBACK_MODEL` | `@cf/zai-org/glm-4.7-flash` | Once per message, if the first is retired, unknown, not allowed, out of capacity or sends an empty answer |
 | `CHAT_FALLBACK_MODEL_AR` | `@cf/meta/llama-4-scout-17b-16e-instruct` | Instead of `CHAT_FALLBACK_MODEL` when the question is in Arabic. Its answers stop at 300 tokens, the others at 600 |
 
-To replace one, change it there and deploy. The Worker reads both reply formats that Workers
+To replace one, change it there, add its price to `src/cost.ts` and deploy. A model without a price
+counts as the dearest one, so nothing breaks, but the day ends earlier. The Worker reads both reply formats that Workers
 AI models use. When the fallback answers, the Worker logs `fallback_model_answered` and the
 `X-Chat-Model` header of the reply starts with `fallback`. The weekly live check reports that.
 
@@ -124,16 +126,29 @@ Measured in December 2026 with Arabic questions, which cost more than English on
 | GLM 4.7 Flash | 4 to 8 | about 36 |
 | Llama 4 Scout | 10 to 12 | about 87 |
 
-So the free 10,000 Neurons cover the daily limit of 300 messages, with two exceptions: a day with nearly
-only the longest messages, in Arabic or in a script like Chinese, which can take one token per character;
-and a day when Gemma is down and more than about 115 of the longest messages are in Arabic. If the
-allowance runs out, Workers AI refuses further calls until 00:00 UTC (error 3036) and the app says so.
-Nobody is billed.
+## Limits and costs
+
+The account has 10,000 free Neurons a day, until 00:00 UTC, and shares them with another project that
+needs up to about 4,300. So this Worker stops at 5,500 a day, chat and translations together. One
+visitor can use 1,500 of them. All translations together count as one visitor.
+
+Before every call, also of a fallback model and for a second try, the Worker books the most the call can
+cost: one token for every byte sent, because a token is never smaller, and the longest answer allowed. If
+that is more than is left, no model is asked. Messages are not counted for the day, because one can cost
+3 Neurons and another, made for it, 600.
+
+A first question books about 28 Neurons and really costs 3 to 8, so a day has room for about 190 of
+them, or for about 75 to 115 messages in long conversations. One visitor can send about 20 to 30 messages
+in one conversation. If the daily limit is ever reached by real visitors, the next step is to give
+back what a call didn't use.
+
+If the free allowance still runs out, Workers AI refuses further calls until 00:00 UTC (error 3036) and
+the app says so. Nobody is billed.
 
 A visitor is an IP address. IPv6 addresses are counted by their first 64 bits for the hour and
 48 bits for the day, because one customer often gets a whole block. Several people behind one
-address share its limits. Someone with many addresses can still use up the day for everyone:
-the limits protect the free allowance, not the service. If that becomes a problem, Cloudflare
+address share its limits. Someone with four addresses can still use up this Worker's day:
+the limits protect the free allowance and the other project, not this service. If that becomes a problem, Cloudflare
 Turnstile is the next step.
 
 ## Logs
@@ -142,4 +157,4 @@ Only the Worker's own messages are kept: errors, `fallback_model_answered` and `
 addresses and no message text, and Workers Logs keeps them for 3 days on the Free plan.
 Invocation logs, which would keep every request's headers, are off in `wrangler.toml`. Check the
 [prices](https://developers.cloudflare.com/workers-ai/platform/pricing/) when switching, and
-adjust `DAILY_LIMIT` in `src/rate_limiter.ts` if a model costs more.
+update `src/cost.ts`.

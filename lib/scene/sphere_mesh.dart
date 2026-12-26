@@ -31,12 +31,6 @@ class GlobePose {
       projection.toView(north),
     );
   }
-
-  /// The surface point at [longitude] and [latitude] (radians), for a globe of radius 1.
-  Vec3 surfacePoint(double longitude, double latitude) =>
-      zeroEast * (math.cos(latitude) * math.cos(longitude)) +
-      ninetyEast * (math.cos(latitude) * math.sin(longitude)) +
-      north * math.sin(latitude);
 }
 
 /// A globe of radius 1 as triangles, for a map picture that shows longitude from

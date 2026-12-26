@@ -6,8 +6,10 @@ import '../theme/app_theme.dart';
 import 'credits_dialog.dart';
 import 'language_switch.dart';
 
-/// Pause, language and credits, above the solar system.
+/// Pause, language and credits, above the solar system. In two lines if large
+/// text needs it on a narrow screen.
 class ControlsBar extends StatelessWidget {
+  /// Of one line.
   static const double height = 48;
 
   final bool orbiting;
@@ -18,9 +20,10 @@ class ControlsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      alignment: WrapAlignment.center,
       spacing: 8,
+      runSpacing: 8,
       children: [
         OutlinedButton.icon(
           onPressed: onToggleOrbiting,
