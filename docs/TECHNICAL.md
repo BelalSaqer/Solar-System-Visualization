@@ -180,15 +180,16 @@ flutter test --coverage; dart run tool/coverage.dart
 cd worker; npm ci; npm test
 ```
 
-On 19 December 2026: 356 tests for the app, 17 of them golden pictures, 117 for the Worker and 10 for the live check, all passing.
-Line coverage of `lib/` is 93.5 % of 2,097 lines, without the generated texts; the data files hold no code to run and are checked by `test/data`.
+On 26 December 2026: 384 tests for the app, 17 of them golden pictures, 127 for the Worker and 10 for the live check, all passing.
+Line coverage of `lib/` is 93.2 % of 2,099 lines, without the generated texts; the data files hold no code to run and are checked by `test/data`.
 
 The web build of 2.0.0 was also used by a script that acts like a person (`tap` only on buttons fully on screen, real drags,
 pinches and the mouse wheel, a screenshot after each step) at 390 × 844, 844 × 390 and 1440 × 900: turning and zooming,
 a planet, the timeline, the whole quiz, the picture of the day, one chat message to the live Worker, and the picture of
 the day with NASA blocked, then reachable again. The build of 2.1.0 was used the same way in both languages at the three sizes:
 every panel, the whole quiz, a question to a local copy of the Worker, switching the language and a new visit. With 2.2.0: the
-translation at the three sizes, back to English and again, and a failure of the model followed by a second try.
+translation at the three sizes, back to English and again, and a failure of the model followed by a second try. With 2.2.1:
+the loading page with the engine held back and with 0.8 Mbit/s, the credits with 200 % text on small screens, and the order of the Tab key.
 
 The Android build and the Worker's model calls are not covered by automated tests on real hardware or a real account.
 

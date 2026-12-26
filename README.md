@@ -28,7 +28,7 @@ In English and Arabic.
 
 ![The whole system on a desktop in Arabic: the timeline is on the left, the planets are where they were](screenshots/ar-desktop-overview.png)
 
-The screenshots come from the release build of 2.1.0, except the two of the live picture of the day, which are from 2.2.0.
+The screenshots of the solar system and of the translated picture come from the release build of 2.2.1, today's picture from 2.2.0 and the others from 2.1.0.
 
 ## What it does
 
@@ -79,12 +79,12 @@ flowchart LR
 
 ## Numbers
 
-Measured on 19 December 2026.
+Tests and coverage measured on 26 December 2026, the rest on 19 December.
 
 | | |
 |---|---|
-| Tests | 356 for the app, 17 of them golden pictures, 117 for the Worker, 10 for the weekly live check |
-| Line coverage of `lib/` | 93.5 % of 2,097 lines |
+| Tests | 384 for the app, 17 of them golden pictures, 127 for the Worker, 10 for the weekly live check |
+| Line coverage of `lib/` | 93.2 % of 2,099 lines |
 | Analyzer | strict settings, 0 issues |
 | Main-thread time per frame, web, 390 × 844 | 4.7 ms (version 1: 7.5 ms) |
 | Main-thread time per frame, web, 1440 × 900 | 5.4 ms (version 1: 8.3 ms) |
@@ -92,7 +92,7 @@ Measured on 19 December 2026.
 | Extra download for Arabic | 0.3 MB compressed, only in Arabic |
 
 Frame times are from `tool/measure_frames.js`: release builds in Chrome 159 on an Intel Iris Xe laptop, all measured in
-one session, the median of three runs of 8 seconds, with version 2.1.0. 2.2.0 doesn't change the scene. Both versions reach 60 frames per second there.
+one session, the median of three runs of 8 seconds, with version 2.1.0. Since then only the name of the selected planet was added to the scene. Both versions reach 60 frames per second there.
 
 ## Platforms
 
@@ -112,7 +112,8 @@ live Worker. With NASA blocked it saw the saved picture, and after NASA was reac
 That was 2.0.0. For 2.1.0 a shorter one went through every panel in both languages at the same sizes, finished the quiz,
 asked the chat a question (through a local copy of the Worker), switched the language and opened the app again.
 For 2.2.0 it translated the picture of the day, went back to English and again to Arabic at the same sizes, also after a
-failure of the model.
+failure of the model. For 2.2.1 it held back Flutter's engine, slowed the connection down, opened the credits with 200 % text from
+280 × 653 to 667 × 375, went through the buttons with the Tab key and translated the picture of the day once more.
 
 ## Run it
 
