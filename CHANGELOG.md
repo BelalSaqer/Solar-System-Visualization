@@ -15,6 +15,9 @@
 - On wide screens the Tab key goes through all buttons of the scene first, then
   through the timeline.
 
+- A usable translation of NASA's text is no longer lost when the second try for
+  a better one fails.
+
 ### Security and privacy
 - The Worker's daily limits count what a message can cost, not messages: 5,500
   of the free 10,000 Neurons for everyone, 1,500 for one visitor. A script with
@@ -25,7 +28,7 @@
 ### Under the hood
 - Minor and patch updates of the Flutter packages, with `material_ui` 1.14.0,
   and Flutter 3.50.3 in CI.
-- 387 tests with 93.2% line coverage, 17 of them pictures, and 127 tests for
+- 387 tests with 93.2% line coverage, 17 of them pictures, and 128 tests for
   the Worker.
 
 ## 2.2.0 (December 2026)

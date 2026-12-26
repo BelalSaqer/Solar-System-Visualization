@@ -237,6 +237,20 @@ describe("the model's answer", () => {
     expect(JSON.parse(warned.mock.calls[0]![0])).toMatchObject({ missing: ["2", "2025"] });
   });
 
+  it("lost a number: it is still used if the second try fails or is too much for the day", async () => {
+    const first = answers("عنوان\n\nعلى مدى 354 يومًا.");
+    run.mockResolvedValueOnce(first).mockRejectedValueOnce(new Error("3040: Capacity temporarily exceeded"));
+    expect(await (await translate()).json()).toEqual({ title: "عنوان", explanation: "على مدى 354 يومًا." });
+    expect(run).toHaveBeenCalledTimes(2);
+
+    await reset();
+    run.mockReset().mockResolvedValue(first);
+    // Enough for one try, not for two.
+    await env.RATE_LIMITER.getByName("global").spend("translations", VISITOR_DAILY_NEURONS - 100);
+    expect((await translate()).status).toBe(200);
+    expect(run).toHaveBeenCalledOnce();
+  });
+
   it("gets the digits 0-9 and no Markdown", async () => {
     run.mockResolvedValue(answers("# **بانوراما الشمس**\n\nقوس الشمس على مدى ٣٥٤ يومًا، من ٢ فبراير ٢٠٢٥."));
     expect(await (await translate()).json()).toEqual(TRANSLATED);

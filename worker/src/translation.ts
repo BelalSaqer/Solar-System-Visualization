@@ -25,14 +25,18 @@ const SYSTEM_PROMPT =
 
 /**
  * Translates one entry into Arabic. An answer that can't be used, or that lost
- * a number, is asked for once more. Throws if the model fails or both answers
- * are unusable. There is no fallback model: the others write poorer Arabic.
+ * a number, is asked for once more. Throws if there is no usable answer. There
+ * is no fallback model: the others write poorer Arabic.
  */
 export async function translateApod(ai: ModelRunner, model: string, apod: ApodTexts): Promise<Translation> {
   const first = await askForTranslation(ai, model, apod);
   if (first !== null && first.missing.length === 0) return first.translation;
 
-  const second = await askForTranslation(ai, model, apod);
+  const second = await askForTranslation(ai, model, apod).catch((error: unknown) => {
+    // The first answer only lacks a number.
+    if (first === null) throw error;
+    return null;
+  });
   const [best] = [first, second]
     .filter((answer) => answer !== null)
     .sort((a, b) => a.missing.length - b.missing.length);

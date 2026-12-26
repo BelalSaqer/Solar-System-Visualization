@@ -180,7 +180,7 @@ flutter test --coverage; dart run tool/coverage.dart
 cd worker; npm ci; npm test
 ```
 
-On 26 December 2026: 387 tests for the app, 17 of them golden pictures, 127 for the Worker and 10 for the live check, all passing.
+On 26 December 2026: 387 tests for the app, 17 of them golden pictures, 128 for the Worker and 10 for the live check, all passing.
 Line coverage of `lib/` is 93.2 % of 2,115 lines, without the generated texts; the data files hold no code to run and are checked by `test/data`.
 
 The web build of 2.0.0 was also used by a script that acts like a person (`tap` only on buttons fully on screen, real drags,
