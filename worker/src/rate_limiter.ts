@@ -5,18 +5,17 @@ export const VISITOR_LIMIT = 20;
 export const VISITOR_WINDOW_MS = 60 * 60 * 1000;
 
 /**
- * Messages a day for one visitor. Without it, a few visitors could use up
- * [DAILY_LIMIT] for everyone.
+ * Neurons a day for one visitor. Without it, a few visitors could use up
+ * [DAILY_NEURONS] for everyone. All translations together count as one visitor.
  */
-export const VISITOR_DAILY_LIMIT = 40;
+export const VISITOR_DAILY_NEURONS = 1500;
 
 /**
- * Messages a day for everyone together. A usual one costs 3 to 8 of the 10,000
- * free Neurons a day. The longest possible one costs about 30 in English and 37
- * in Arabic: 300 of those would use the allowance up a little early, and the
- * model then refuses with an error that the app explains. See README.md.
+ * Neurons a day for everything this Worker asks of a model. The account has
+ * 10,000 free ones and shares them with another project, which needs up to
+ * about 4,300. See README.md.
  */
-export const DAILY_LIMIT = 300;
+export const DAILY_NEURONS = 5500;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Requests for a translation an hour for one visitor. They don't count as messages. */
@@ -43,9 +42,9 @@ export interface Visitor {
 }
 
 /**
- * Counts messages in one place, so both limits are checked and updated together
- * and parallel requests cannot slip past. A single instance is enough: the daily
- * limit keeps the traffic tiny. It also keeps the translations, so that each is
+ * Counts messages and Neurons in one place, where each limit is checked and
+ * updated in one step, so parallel requests cannot slip past. A single instance
+ * is enough: the daily limit keeps the traffic tiny. It also keeps the translations, so that each is
  * made once for everyone. They are not in a class of their own, because
  * `wrangler rollback` can't go back to before a new class.
  */
@@ -60,22 +59,32 @@ export class RateLimiter extends DurableObject<Env> {
     );
   }
 
-  /** Counts one message if both limits allow it. A refused message is not counted. */
+  /** Counts one message if the visitor's hour allows it. A refused message is not counted. */
   async consume(visitor: Visitor, now = Date.now()): Promise<LimitResult> {
-    const hourKey = `visitor:${visitor.hour}`;
+    const key = `visitor:${visitor.hour}`;
+    if (this.count(key, now) >= VISITOR_LIMIT) return "visitor_limit";
+    this.increment(key, now, now + VISITOR_WINDOW_MS);
+    await this.cleanUpBy(now + VISITOR_WINDOW_MS);
+    return "allowed";
+  }
+
+  /**
+   * Books Neurons for one call of a model if both daily limits allow it. [who]
+   * is a [Visitor]'s day, or "translations". A refused call books nothing.
+   */
+  async spend(who: string, neurons: number, now = Date.now()): Promise<LimitResult> {
     // Days start at 00:00 UTC, when the free Workers AI allowance also resets.
     const dayStart = now - (now % DAY_MS);
-    const visitorDayKey = `visitor-day:${visitor.day}`;
-    const dayKey = `day:${dayStart}`;
+    const dayEnd = dayStart + DAY_MS;
+    const visitorKey = `visitor-neurons:${who}`;
+    const totalKey = `neurons:${dayStart}`;
 
-    if (this.count(hourKey, now) >= VISITOR_LIMIT) return "visitor_limit";
-    if (this.count(visitorDayKey, now) >= VISITOR_DAILY_LIMIT) return "visitor_daily_limit";
-    if (this.count(dayKey, now) >= DAILY_LIMIT) return "daily_limit";
+    if (this.count(totalKey, now) + neurons > DAILY_NEURONS) return "daily_limit";
+    if (this.count(visitorKey, now) + neurons > VISITOR_DAILY_NEURONS) return "visitor_daily_limit";
 
-    this.increment(hourKey, now, now + VISITOR_WINDOW_MS);
-    this.increment(visitorDayKey, now, dayStart + DAY_MS);
-    this.increment(dayKey, now, dayStart + DAY_MS);
-    await this.cleanUpBy(now + VISITOR_WINDOW_MS);
+    this.increment(visitorKey, now, dayEnd, neurons);
+    this.increment(totalKey, now, dayEnd, neurons);
+    await this.cleanUpBy(dayEnd);
     return "allowed";
   }
 
@@ -137,15 +146,16 @@ export class RateLimiter extends DurableObject<Env> {
     return rows[0]?.count ?? 0;
   }
 
-  private increment(key: string, now: number, expiresAt: number): void {
+  private increment(key: string, now: number, expiresAt: number, by = 1): void {
     this.ctx.storage.sql.exec(
-      `INSERT INTO counters (key, count, expires_at) VALUES (?1, 1, ?3)
+      `INSERT INTO counters (key, count, expires_at) VALUES (?1, ?4, ?3)
        ON CONFLICT (key) DO UPDATE SET
-         count = CASE WHEN expires_at > ?2 THEN count + 1 ELSE 1 END,
+         count = CASE WHEN expires_at > ?2 THEN count + ?4 ELSE ?4 END,
          expires_at = CASE WHEN expires_at > ?2 THEN expires_at ELSE ?3 END`,
       key,
       now,
       expiresAt,
+      by,
     );
   }
 }

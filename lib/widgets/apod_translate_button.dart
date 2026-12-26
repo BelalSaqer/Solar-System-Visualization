@@ -20,11 +20,7 @@ class ApodTranslateButton extends StatelessWidget {
       children: [
         OutlinedButton.icon(
           onPressed: controller.translating ? null : controller.toggleTranslation,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.accent,
-            side: const BorderSide(color: AppColors.accent),
-            minimumSize: const Size(88, 48),
-          ),
+          style: accentButtonStyle,
           icon: const Icon(Icons.translate, size: 18),
           label: Text(
             controller.translating

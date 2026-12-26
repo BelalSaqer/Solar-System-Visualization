@@ -25,7 +25,10 @@ import 'fakes.dart';
 const phone = Size(390, 844);
 const phoneSideways = Size(844, 390);
 const desktop = Size(1440, 900);
-const allScreens = [phone, phoneSideways, desktop];
+
+/// The narrowest screen in use: a folding phone, closed.
+const foldClosed = Size(280, 653);
+const allScreens = [foldClosed, phone, phoneSideways, desktop];
 
 void useScreen(WidgetTester tester, Size size, {double textScale = 1}) {
   tester.view

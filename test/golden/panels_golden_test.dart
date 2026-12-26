@@ -64,8 +64,6 @@ void main() {
     await tester.ensureVisible(find.text(l10n.apodTranslate));
     await tester.tap(find.text(l10n.apodTranslate));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text(l10n.apodShowEnglish));
-    await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('pictures/apod_translated_phone_ar.png'));
   });
 }

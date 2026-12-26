@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -59,7 +57,7 @@ class _ApodPanelState extends State<ApodPanel> {
   }
 }
 
-class _ApodContent extends StatefulWidget {
+class _ApodContent extends StatelessWidget {
   final ApodEntry entry;
   final ApodController controller;
 
@@ -69,48 +67,8 @@ class _ApodContent extends StatefulWidget {
   const _ApodContent({super.key, required this.entry, required this.controller, this.notice});
 
   @override
-  State<_ApodContent> createState() => _ApodContentState();
-}
-
-class _ApodContentState extends State<_ApodContent> {
-  /// Where NASA's text or its translation starts.
-  final _textStart = GlobalKey();
-
-  late bool _translated;
-
-  @override
-  void initState() {
-    super.initState();
-    _translated = widget.controller.translation != null;
-  }
-
-  /// The button is below the text, so after it switches the text, the beginning may be out of sight.
-  void _showTextStart() {
-    final start = _textStart.currentContext;
-    if (!mounted || start == null) return;
-    unawaited(
-      Scrollable.ensureVisible(
-        start,
-        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      ),
-    );
-  }
-
-  @override
-  void didUpdateWidget(_ApodContent oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final translated = widget.controller.translation != null;
-    if (translated == _translated) return;
-    _translated = translated;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showTextStart());
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final _ApodContent(:entry, :controller, :notice) = widget;
     // The saved entry has been translated, NASA's own ones are in English.
     final translated = notice == null ? null : l10n.content.savedPicture;
     final isForeign = translated == null && l10n.localeName != 'en';
@@ -120,7 +78,6 @@ class _ApodContentState extends State<_ApodContent> {
     final credit = entry.credit;
     final copyright = entry.copyright;
     const small = TextStyle(color: AppColors.mutedText, fontSize: 13);
-    // Not a ListView: that forgets the beginning of the text when it is far above.
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       child: Column(
@@ -151,12 +108,13 @@ class _ApodContentState extends State<_ApodContent> {
           const SizedBox(height: 16),
           if (isForeign) ...[
             Semantics(
-              key: _textStart,
               // The button below changes it.
               liveRegion: translation != null,
               child: Text(translation == null ? l10n.apodEnglishNote : l10n.apodTranslationNote, style: small),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            ApodTranslateButton(controller: controller),
+            const SizedBox(height: 16),
           ],
           nasaText(
             Semantics(
@@ -178,8 +136,7 @@ class _ApodContentState extends State<_ApodContent> {
               style: const TextStyle(color: AppColors.bodyText, fontSize: 15, height: 1.5),
             ),
           ),
-          if (isForeign) ...[const SizedBox(height: 20), ApodTranslateButton(controller: controller)],
-          if (!entry.isVideo) ...[SizedBox(height: isForeign ? 12 : 20), _NasaButton(url: entry.pageUrl)],
+          if (!entry.isVideo) ...[const SizedBox(height: 20), _NasaButton(url: entry.pageUrl)],
         ],
       ),
     );
@@ -239,11 +196,7 @@ class _NasaButton extends StatelessWidget {
       alignment: AlignmentDirectional.centerStart,
       child: OutlinedButton.icon(
         onPressed: () => openExternalUrl(context, url),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.accent,
-          side: const BorderSide(color: AppColors.accent),
-          minimumSize: const Size(88, 48),
-        ),
+        style: accentButtonStyle,
         icon: const Icon(Icons.open_in_new, size: 18),
         label: Text(context.l10n.viewOnNasa),
       ),

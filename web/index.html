@@ -46,6 +46,10 @@
   <link rel="manifest" href="manifest.json">
 
   <style>
+    /* Behind the app too, so that nothing is ever white. */
+    html, body {
+      background: #020204;
+    }
     #app-loading {
       position: fixed;
       inset: 0;
@@ -76,6 +80,14 @@
       color: #cbd5e1;
       font-size: 14px;
     }
+    #app-loading .app-loading-slow {
+      max-width: 300px;
+      min-height: 3em;
+      margin: 0;
+      padding: 0 16px;
+      line-height: 1.5;
+      text-align: center;
+    }
     /* Letter spacing tears Arabic letters apart. */
     :lang(ar) #app-loading p {
       letter-spacing: 0;
@@ -90,11 +102,13 @@
   <div id="app-loading">
     <div class="app-loading-sun"></div>
     <p>Loading Solar System…</p>
+    <p class="app-loading-slow" role="status"></p>
   </div>
   <script>
     // In the language the app is about to open in, by the rule of startLanguage
     // in lib/models/app_language.dart. Storage can be blocked; the app then
     // opens without it too.
+    var slowText = 'Still loading. On a slow connection this can take a minute. If nothing happens, reload the page.';
     (function () {
       function read(get) {
         try { return get(); } catch (e) { return null; }
@@ -112,6 +126,8 @@
       var text = document.querySelector('#app-loading p');
       text.dir = 'rtl';
       text.textContent = 'جارٍ تحميل النظام الشمسي…';
+      document.querySelector('.app-loading-slow').dir = 'rtl';
+      slowText = 'ما زال التحميل جاريًا. قد يستغرق ذلك دقيقة مع اتصال بطيء. إذا لم يحدث شيء، فأعد تحميل الصفحة.';
     })();
   </script>
 
@@ -138,8 +154,14 @@
       }
       // Not earlier: Arabic still loads its texts and font after the engine has started.
       window.addEventListener('flutter-first-frame', dismiss);
-      // Safety net in case the name of the event ever changes.
-      setTimeout(dismiss, 15000);
+      setTimeout(function () {
+        loader.querySelector('.app-loading-slow').textContent = slowText;
+      }, 15000);
+      // Safety net in case the name of the event ever changes. Without the
+      // app's own element there is nothing to show yet, so the picture stays.
+      setTimeout(function () {
+        if (document.querySelector('flutter-view')) dismiss();
+      }, 60000);
     })();
   </script>
 </body>

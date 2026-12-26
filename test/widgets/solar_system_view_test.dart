@@ -1,12 +1,16 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_system_flutter/data/planets_data.dart';
 import 'package:solar_system_flutter/models/planet.dart';
+import 'package:solar_system_flutter/render/name_labels.dart';
 import 'package:solar_system_flutter/render/solar_system_painter.dart';
 import 'package:solar_system_flutter/scene/solar_scene.dart';
 import 'package:solar_system_flutter/state/home_controller.dart';
+import 'package:solar_system_flutter/theme/arabic_font.dart';
 import 'package:solar_system_flutter/widgets/solar_system_view.dart';
 import 'package:solar_system_flutter/widgets/zoom_buttons.dart';
 
@@ -64,6 +68,130 @@ void main() {
     expect(selected.single.name, 'Saturn');
     await tester.tapAt(const Offset(4, 4));
     expect(selected, hasLength(1));
+  });
+
+  group('the name of the selected planet', () {
+    /// Where a text is painted last, and how big it is.
+    Rect? lastText(WidgetTester tester) {
+      final painter = [for (final paint in tester.widgetList<CustomPaint>(find.byType(CustomPaint))) paint.painter]
+          .whereType<SolarSystemPainter>()
+          .single;
+      final canvas = TestRecordingCanvas();
+      painter.paint(canvas, tester.getSize(find.byType(SolarSystemView)));
+      final last = canvas.invocations.last.invocation;
+      if (last.memberName != #drawParagraph) return null;
+      final paragraph = last.positionalArguments[0] as ui.Paragraph;
+      return (last.positionalArguments[1] as Offset) & Size(paragraph.longestLine, paragraph.height);
+    }
+
+    double widthOf(String name, {String? font, TextDirection direction = TextDirection.ltr}) {
+      final text = TextPainter(
+        text: TextSpan(
+          text: name,
+          style: TextStyle(fontSize: 11, fontFamily: font),
+        ),
+        textDirection: direction,
+      )..layout();
+      addTearDown(text.dispose);
+      return text.width;
+    }
+
+    testWidgets('is below it, in the overview and close up', (tester) async {
+      await showView(tester, orbiting: false);
+      for (final request in [_overview, CameraRequest('Earth')]) {
+        await showView(tester, orbiting: false, request: request);
+        await wait(tester, 4);
+        final earth = scene(tester).bodiesByDepth().firstWhere((body) => body.planet?.name == 'Earth');
+        final name = lastText(tester)!;
+        expect(name.width, closeTo(widthOf('Earth'), 1));
+        expect(name.center.dx, closeTo(earth.center.dx, 1));
+        expect(name.top - (earth.center.dy + earth.radius), inInclusiveRange(1, 12));
+      }
+    });
+
+    group('is never on another planet or the Sun', () {
+      /// Follows Earth on a phone, [seconds] after the start. Its name is
+      /// above it (true), below it (false) or not there (null).
+      Future<bool? Function(double)> followEarth(WidgetTester tester, double seconds) async {
+        await showView(tester, size: phone, orbiting: false, request: CameraRequest('Earth'));
+        final solar = scene(tester)..advance(seconds, orbiting: true);
+        return (double dt) {
+          solar.advance(dt, orbiting: true);
+          solar.camera.jump();
+          final name = lastText(tester);
+          if (name == null) return null;
+          final bodies = solar.bodiesByDepth();
+          for (final body in bodies.where((body) => body.planet?.name != 'Earth')) {
+            final center = body.center;
+            final nearest = Offset(center.dx.clamp(name.left, name.right), center.dy.clamp(name.top, name.bottom));
+            expect((nearest - center).distance, greaterThanOrEqualTo(body.radius - 0.01), reason: '${solar.simTime}');
+          }
+          return name.center.dy < bodies.firstWhere((body) => body.planet?.name == 'Earth').center.dy;
+        };
+      }
+
+      testWidgets('but above its own while Venus is below it, and then below it again', (tester) async {
+        final nameAfter = await followEarth(tester, 300);
+        final places = <bool?>[];
+        for (var i = 0; i < 1000; i++) {
+          final above = nameAfter(0.25);
+          if (places.isEmpty || places.last != above) places.add(above);
+        }
+        expect(places, [false, true, false]);
+      });
+
+      testWidgets('and stays where it is when Venus only just touches its place', (tester) async {
+        final nameAfter = await followEarth(tester, 300);
+        while (nameAfter(0.1) == false) {}
+        for (var i = 0; i < 20; i++) {
+          expect(nameAfter(-0.2), isTrue);
+          expect(nameAfter(0.2), isTrue);
+        }
+      });
+    });
+
+    testWidgets('is not in a corner that the round planet does not reach', (tester) async {
+      await showView(tester);
+      final painter = [for (final paint in tester.widgetList<CustomPaint>(find.byType(CustomPaint))) paint.painter]
+          .whereType<SolarSystemPainter>()
+          .single;
+      // 113 pixels from the corner of the view.
+      const center = Offset(-80, -80);
+      for (final (radius, isThere) in [(100.0, false), (120.0, true)]) {
+        final canvas = TestRecordingCanvas();
+        painter.layers.planets.paintName(
+          canvas,
+          SceneBody(planets[4], center, radius),
+          painter.scene.camera.projection,
+          0,
+          bodies: const [],
+          name: 'Jupiter',
+          style: const LabelStyle(TextDirection.ltr, null, TextScaler.noScaling),
+          area: Offset.zero & desktop,
+        );
+        expect(canvas.invocations.isNotEmpty, isThere, reason: 'radius $radius');
+      }
+    });
+
+    testWidgets('is in Arabic in the Arabic app', (tester) async {
+      await pumpApp(tester, locale: const Locale('ar'));
+      expect(lastText(tester)!.width, closeTo(widthOf('الأرض', font: arabicFont, direction: TextDirection.rtl), 1));
+    });
+
+    testWidgets('stays in the free part of the view, and goes when the planet does', (tester) async {
+      const obscured = EdgeInsets.only(top: 60, bottom: 140);
+      await showView(tester, size: phone, orbiting: false, obscured: obscured, request: CameraRequest('Earth'));
+      await wait(tester, 4);
+      for (var i = 0; i < 6; i++) {
+        await tester.tap(find.byTooltip('Zoom in'));
+        await wait(tester, 2);
+      }
+      expect(lastText(tester)!.bottom, lessThanOrEqualTo(phone.height - 140));
+
+      await showView(tester, size: phone, orbiting: false, obscured: obscured, request: CameraRequest('Neptune'));
+      await wait(tester, 5);
+      expect(lastText(tester), isNull);
+    });
   });
 
   testWidgets('a new request flies to the planet', (tester) async {

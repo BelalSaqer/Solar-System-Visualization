@@ -2,6 +2,7 @@ import { waitUntil } from "cloudflare:workers";
 import { type ApodTexts, fetchNewestApods } from "./apod";
 import { askAssistant, isQuotaError } from "./assistant";
 import { corsHeaders, isAllowedOrigin } from "./cors";
+import { bookedAi, LimitError } from "./cost";
 import { type LimitResult, RateLimiter, visitorKeys } from "./rate_limiter";
 import { type Translation, translateApod } from "./translation";
 import {
@@ -16,9 +17,11 @@ import {
 export { RateLimiter };
 
 const UNAVAILABLE = "The assistant is unavailable right now. Please try again later.";
-const DAILY_LIMIT_REACHED = "The assistant has reached its free limit for today. It resets at 00:00 UTC.";
-const VISITOR_LIMIT_REACHED = "You've reached the chat limit for this hour. Please try again later.";
-const VISITOR_DAILY_LIMIT_REACHED = "You've reached the chat limit for today. It resets at 00:00 UTC.";
+const LIMIT_REACHED = {
+  visitor_limit: "You've reached the chat limit for this hour. Please try again later.",
+  visitor_daily_limit: "You've reached the chat limit for today. It resets at 00:00 UTC.",
+  daily_limit: "The assistant has reached its free limit for today. It resets at 00:00 UTC.",
+};
 const TRANSLATION_UNAVAILABLE = "The translation is unavailable right now. Please try again later.";
 const TRANSLATION_LIMIT_REACHED = "You've asked for too many translations this hour. Please try again later.";
 
@@ -61,27 +64,29 @@ export default {
 async function answerChat(request: Request, env: Env, reply: Reply): Promise<Response> {
   const chat: ChatRequest = parseChatRequest(await readBody(request));
 
+  const visitor = visitorOf(request);
+  const refused = (limit: Exclude<LimitResult, "allowed">) => reply(429, { error: LIMIT_REACHED[limit], code: limit });
+
   let limit: LimitResult;
   try {
-    limit = await limiterOf(env).consume(visitorOf(request));
+    limit = await limiterOf(env).consume(visitor);
   } catch (error) {
     // Refuse instead of answering uncounted: the free quota is shared by everyone.
     logError("rate_limiter_failed", error);
     return reply(503, { error: UNAVAILABLE, code: "unavailable" });
   }
-  if (limit === "visitor_limit") return reply(429, { error: VISITOR_LIMIT_REACHED, code: limit });
-  if (limit === "visitor_daily_limit") return reply(429, { error: VISITOR_DAILY_LIMIT_REACHED, code: limit });
-  if (limit === "daily_limit") return reply(429, { error: DAILY_LIMIT_REACHED, code: limit });
+  if (limit !== "allowed") return refused(limit);
 
   try {
-    const answer = await askAssistant(env.AI, env, chat);
+    const answer = await askAssistant(bookedModels(env, visitor.day), env, chat);
     // Tells the weekly live check when the fallback had to step in.
     const answeredBy = answer.model === env.CHAT_MODEL ? "primary" : "fallback";
     return reply(200, { reply: answer.reply }, { "X-Chat-Model": `${answeredBy}; ${answer.model}` });
   } catch (error) {
+    if (error instanceof LimitError) return refused(error.limit);
     logError("model_call_failed", error, { model: env.CHAT_MODEL });
     return isQuotaError(error)
-      ? reply(429, { error: DAILY_LIMIT_REACHED, code: "daily_limit" })
+      ? refused("daily_limit")
       : reply(502, { error: UNAVAILABLE, code: "unavailable" });
   }
 }
@@ -136,7 +141,7 @@ async function translateAndStore(env: Env, apod: ApodTexts): Promise<Translation
     return stored;
   }
   try {
-    const translation = await translateApod(env.AI, env.CHAT_MODEL, apod);
+    const translation = await translateApod(bookedModels(env, "translations"), env.CHAT_MODEL, apod);
     await limiter.saveTranslation(apod.date, translation);
     return translation;
   } catch (error) {
@@ -146,6 +151,8 @@ async function translateAndStore(env: Env, apod: ApodTexts): Promise<Translation
 }
 
 const limiterOf = (env: Env) => env.RATE_LIMITER.getByName("global");
+/** The models, with every call booked for [who]: see [RateLimiter.spend]. */
+const bookedModels = (env: Env, who: string) => bookedAi(env.AI, (neurons) => limiterOf(env).spend(who, neurons));
 const visitorOf = (request: Request) => visitorKeys(request.headers.get("CF-Connecting-IP"));
 
 function logError(event: string, error: unknown, details: Record<string, string> = {}): void {

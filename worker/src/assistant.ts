@@ -1,3 +1,4 @@
+import type { ModelRunner } from "./cost";
 import type { ChatRequest, Language } from "./validation";
 
 const MAX_RESPONSE_TOKENS = 600;
@@ -48,7 +49,7 @@ function isArabicQuestion({ message, language }: ChatRequest): boolean {
  * unavailable. Arabic questions have their own fallback, because the other one
  * writes poor Arabic. Throws if no model answers.
  */
-export async function askAssistant(ai: Ai, models: Models, chat: ChatRequest): Promise<Answer> {
+export async function askAssistant(ai: ModelRunner, models: Models, chat: ChatRequest): Promise<Answer> {
   const model = models.CHAT_MODEL;
   try {
     return { reply: await askModel(ai, model, chat, MAX_RESPONSE_TOKENS), model };
@@ -63,7 +64,7 @@ export async function askAssistant(ai: Ai, models: Models, chat: ChatRequest): P
 }
 
 /** Returns the model's answer. Throws if the call fails or the answer is empty. */
-async function askModel(ai: Ai, model: string, chat: ChatRequest, maxTokens: number): Promise<string> {
+async function askModel(ai: ModelRunner, model: string, chat: ChatRequest, maxTokens: number): Promise<string> {
   const context =
     chat.selectedPlanet === null ? "" : `\n\nThe user currently has ${chat.selectedPlanet} selected in the app.`;
 

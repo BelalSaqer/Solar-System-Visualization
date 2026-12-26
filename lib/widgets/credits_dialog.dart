@@ -49,22 +49,22 @@ Future<void> showCredits(BuildContext screen, LanguageController language) => sh
         Text(context.l10n.creditsTextures),
         const SizedBox(height: 12),
         Text(context.l10n.creditsNasa),
+        const SizedBox(height: 12),
+        // Not below the text as actions: with large text they would leave no room for it.
+        TextButton(
+          onPressed: () => openExternalUrl(context, 'https://www.solarsystemscope.com/textures/'),
+          child: const Text('Solar System Scope'),
+        ),
+        TextButton(
+          onPressed: () => openExternalUrl(context, 'https://creativecommons.org/licenses/by/4.0/'),
+          child: const Text('CC BY 4.0'),
+        ),
+        TextButton(
+          onPressed: () => showLicensePage(context: context, applicationName: context.l10n.appName),
+          child: Text(context.l10n.allLicences),
+        ),
       ],
     ),
-    actions: [
-      TextButton(
-        onPressed: () => openExternalUrl(context, 'https://www.solarsystemscope.com/textures/'),
-        child: const Text('Solar System Scope'),
-      ),
-      TextButton(
-        onPressed: () => openExternalUrl(context, 'https://creativecommons.org/licenses/by/4.0/'),
-        child: const Text('CC BY 4.0'),
-      ),
-      TextButton(
-        onPressed: () => showLicensePage(context: context, applicationName: context.l10n.appName),
-        child: Text(context.l10n.allLicences),
-      ),
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l10n.close)),
-    ],
+    actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l10n.close))],
   ),
 );
