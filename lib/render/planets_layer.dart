@@ -4,10 +4,12 @@ import 'dart:ui';
 import '../scene/lighting.dart';
 import '../scene/orbits.dart';
 import '../scene/projection.dart';
+import '../scene/ring_mesh.dart' show ringOuterRadius;
 import '../scene/solar_scene.dart';
 import '../scene/sphere_mesh.dart';
 import '../scene/vec3.dart';
 import 'globe_painter.dart';
+import 'name_labels.dart';
 import 'orbits_layer.dart' show selectionColor;
 import 'rings_layer.dart';
 import 'texture_store.dart';
@@ -18,8 +20,9 @@ class PlanetsLayer {
 
   final TextureStore _textures;
   final GlobePainter _globes;
+  final NameLabels _labels;
 
-  PlanetsLayer(this._textures, this._globes);
+  PlanetsLayer(this._textures, this._globes, this._labels);
 
   /// Draws one planet, from its far side to its near side.
   void paint(Canvas canvas, SceneBody body, SceneProjection projection, double simTime, {required bool selected}) {
@@ -78,6 +81,42 @@ class PlanetsLayer {
         light: light,
       );
     }
+  }
+
+  /// The name of the selected planet, below it and its rings. While a part of
+  /// the planet is in [area], so is the whole name.
+  void paintName(
+    Canvas canvas,
+    SceneBody body,
+    SceneProjection projection,
+    double simTime, {
+    required String name,
+    required LabelStyle style,
+    required Rect area,
+  }) {
+    if (!area.overlaps(Rect.fromCircle(center: body.center, radius: body.radius))) return;
+    final planet = body.planet!;
+    var reach = 1.0;
+    if (planet.ringTexture != null) {
+      final north = GlobePose.of(
+        tiltDegrees: planet.axialTiltDegrees,
+        spin: simTime * planet.rotationSpeed,
+        projection: projection,
+      ).north;
+      reach = math.max(1, ringOuterRadius * math.sqrt(math.max(0, 1 - north.y * north.y)));
+    }
+
+    const gap = 7.0;
+    final label = _labels.get(name, selectionColor, style);
+    final left = body.center.dx - label.width / 2;
+    final top = body.center.dy + body.radius * reach + gap;
+    label.paint(
+      canvas,
+      Offset(
+        left.clamp(area.left, math.max(area.left, area.right - label.width)),
+        top.clamp(area.top, math.max(area.top, area.bottom - label.height)),
+      ),
+    );
   }
 
   /// A soft glow and a thin line around the selected planet.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The selected planet shows its name, like the spacecraft do.
 - On wide screens the Tab key goes through all buttons of the scene first, then
   through the timeline.
 - The credits, the choice of language and the buttons at the top can be used
