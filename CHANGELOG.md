@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On a slow connection the loading picture stays until the app is there, and
+  says after 15 seconds that it is still loading. Before, the page turned white.
 - The Worker's daily limits count what a message can cost, not messages: 5,500
   of the free 10,000 Neurons for everyone, 1,500 for one visitor. A script with
   very long messages can no longer use up the account's allowance.
