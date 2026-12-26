@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The credits, the choice of language and the buttons at the top can be used
+  with large text on small and narrow screens.
 - In Arabic, the button that translates NASA's text is above it, next to the
   note that it is in English.
 - On a slow connection the loading picture stays until the app is there, and

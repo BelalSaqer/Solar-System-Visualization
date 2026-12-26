@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_system_flutter/models/app_language.dart';
@@ -76,14 +77,30 @@ void main() {
   });
 
   for (final locale in const [Locale('en'), Locale('ar')]) {
-    testWidgets('the credits fit a phone with large text in ${locale.languageCode}', (tester) async {
-      useScreen(tester, phone, textScale: 2);
-      final texts = locale.languageCode == 'ar' ? ar : en;
-      await pumpApp(tester, locale: locale);
-      await tester.tap(find.byTooltip(texts.aboutAndCredits));
-      await wait(tester);
-      expect(find.byType(LanguageChoice), findsOneWidget);
-    });
+    for (final size in const [foldClosed, Size(653, 280), Size(667, 375), Size(390, 420), phone]) {
+      testWidgets('the credits can be read with large text at $size in ${locale.languageCode}', (tester) async {
+        useScreen(tester, size, textScale: 2);
+        final texts = locale.languageCode == 'ar' ? ar : en;
+        await pumpApp(tester, locale: locale);
+        await tester.tap(find.byTooltip(texts.aboutAndCredits));
+        await wait(tester);
+
+        final dialog = find.byType(AlertDialog);
+        expect(find.descendant(of: dialog, matching: find.text(texts.close)).hitTestable(), findsOneWidget);
+        // The text has most of the height, and its last link can be reached.
+        final scrollable = find.descendant(of: dialog, matching: find.byType(Scrollable)).first;
+        expect(tester.getSize(scrollable).height, greaterThan(size.height * 0.35));
+        await tester.scrollUntilVisible(find.text(texts.allLicences), 60, scrollable: scrollable);
+        expect(find.text(texts.allLicences).hitTestable(), findsOneWidget);
+
+        // Each language is one word on one line.
+        for (final name in ['English', 'العربية']) {
+          final word = tester.renderObject<RenderParagraph>(find.text(name));
+          final boxes = word.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: name.length));
+          expect({for (final box in boxes) box.top}, hasLength(1), reason: name);
+        }
+      });
+    }
   }
 
   testWidgets('says so when the language cannot be loaded', (tester) async {
