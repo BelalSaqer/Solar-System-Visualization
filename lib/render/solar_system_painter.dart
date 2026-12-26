@@ -118,6 +118,7 @@ class SolarSystemPainter extends CustomPainter {
         body,
         projection,
         time,
+        bodies: bodies,
         name: content.planetName(selectedPlanet),
         style: labelStyle,
         area: _fit.area.intersect(Offset.zero & size),

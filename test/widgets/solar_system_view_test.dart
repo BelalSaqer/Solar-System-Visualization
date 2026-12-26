@@ -108,6 +108,47 @@ void main() {
       }
     });
 
+    group('is never on another planet or the Sun', () {
+      /// Follows Earth on a phone, [seconds] after the start. Its name is
+      /// above it (true), below it (false) or not there (null).
+      Future<bool? Function(double)> followEarth(WidgetTester tester, double seconds) async {
+        await showView(tester, size: phone, orbiting: false, request: CameraRequest('Earth'));
+        final solar = scene(tester)..advance(seconds, orbiting: true);
+        return (double dt) {
+          solar.advance(dt, orbiting: true);
+          solar.camera.jump();
+          final name = lastText(tester);
+          if (name == null) return null;
+          final bodies = solar.bodiesByDepth();
+          for (final body in bodies.where((body) => body.planet?.name != 'Earth')) {
+            final center = body.center;
+            final nearest = Offset(center.dx.clamp(name.left, name.right), center.dy.clamp(name.top, name.bottom));
+            expect((nearest - center).distance, greaterThanOrEqualTo(body.radius - 0.01), reason: '${solar.simTime}');
+          }
+          return name.center.dy < bodies.firstWhere((body) => body.planet?.name == 'Earth').center.dy;
+        };
+      }
+
+      testWidgets('but above its own while Venus is below it, and then below it again', (tester) async {
+        final nameAfter = await followEarth(tester, 300);
+        final places = <bool?>[];
+        for (var i = 0; i < 1000; i++) {
+          final above = nameAfter(0.25);
+          if (places.isEmpty || places.last != above) places.add(above);
+        }
+        expect(places, [false, true, false]);
+      });
+
+      testWidgets('and stays where it is when Venus only just touches its place', (tester) async {
+        final nameAfter = await followEarth(tester, 300);
+        while (nameAfter(0.1) == false) {}
+        for (var i = 0; i < 20; i++) {
+          expect(nameAfter(-0.2), isTrue);
+          expect(nameAfter(0.2), isTrue);
+        }
+      });
+    });
+
     testWidgets('is in Arabic in the Arabic app', (tester) async {
       await pumpApp(tester, locale: const Locale('ar'));
       expect(lastText(tester)!.width, closeTo(widthOf('الأرض', font: arabicFont, direction: TextDirection.rtl), 1));

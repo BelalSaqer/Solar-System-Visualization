@@ -83,8 +83,8 @@ Tests and coverage measured on 26 December 2026, the rest on 19 December.
 
 | | |
 |---|---|
-| Tests | 384 for the app, 17 of them golden pictures, 127 for the Worker, 10 for the weekly live check |
-| Line coverage of `lib/` | 93.2 % of 2,099 lines |
+| Tests | 386 for the app, 17 of them golden pictures, 127 for the Worker, 10 for the weekly live check |
+| Line coverage of `lib/` | 93.2 % of 2,115 lines |
 | Analyzer | strict settings, 0 issues |
 | Main-thread time per frame, web, 390 × 844 | 4.7 ms (version 1: 7.5 ms) |
 | Main-thread time per frame, web, 1440 × 900 | 5.4 ms (version 1: 8.3 ms) |

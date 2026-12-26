@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../models/planet.dart';
 import '../scene/lighting.dart';
 import '../scene/orbits.dart';
 import '../scene/projection.dart';
@@ -14,6 +15,8 @@ import 'orbits_layer.dart' show selectionColor;
 import 'rings_layer.dart';
 import 'texture_store.dart';
 
+enum _NamePlace { below, above, none }
+
 /// Draws planets with their rings and moons.
 class PlanetsLayer {
   static const Color _moonColor = Color(0xFFA8A49E);
@@ -21,6 +24,9 @@ class PlanetsLayer {
   final TextureStore _textures;
   final GlobePainter _globes;
   final NameLabels _labels;
+
+  /// Where the name of the selected planet was in the last frame.
+  (Planet?, _NamePlace) _lastName = (null, _NamePlace.below);
 
   PlanetsLayer(this._textures, this._globes, this._labels);
 
@@ -83,13 +89,16 @@ class PlanetsLayer {
     }
   }
 
-  /// The name of the selected planet, below it and its rings. While a part of
-  /// the planet is in [area], so is the whole name.
+  /// The name of the selected planet, below it and its rings, or above them if
+  /// another of the [bodies] is there. Between two others it has no name, so
+  /// that it never stands on the wrong one. While a part of the planet is in
+  /// [area], so is the whole name.
   void paintName(
     Canvas canvas,
     SceneBody body,
     SceneProjection projection,
     double simTime, {
+    required List<SceneBody> bodies,
     required String name,
     required LabelStyle style,
     required Rect area,
@@ -108,15 +117,38 @@ class PlanetsLayer {
 
     const gap = 7.0;
     final label = _labels.get(name, selectionColor, style);
-    final left = body.center.dx - label.width / 2;
-    final top = body.center.dy + body.radius * reach + gap;
-    label.paint(
-      canvas,
-      Offset(
-        left.clamp(area.left, math.max(area.left, area.right - label.width)),
-        top.clamp(area.top, math.max(area.top, area.bottom - label.height)),
-      ),
-    );
+    Rect at(double top) =>
+        Offset(
+          (body.center.dx - label.width / 2).clamp(area.left, math.max(area.left, area.right - label.width)),
+          top.clamp(area.top, math.max(area.top, area.bottom - label.height)),
+        ) &
+        label.size;
+    final distance = body.radius * reach + gap;
+    final places = {
+      _NamePlace.below: at(body.center.dy + distance),
+      _NamePlace.above: at(body.center.dy - distance - label.height),
+    };
+
+    final (lastPlanet, lastPlace) = _lastName;
+    final last = lastPlanet == planet ? lastPlace : _NamePlace.below;
+    // A new place needs some more room than the present one. Otherwise the
+    // name could jump to and fro while another planet is just touching it.
+    bool isFree(_NamePlace place, Rect rect) =>
+        !bodies.any((other) => other.planet != planet && _touches(rect, other, margin: place == last ? 0 : 4));
+    var place = _NamePlace.none;
+    for (final MapEntry(key: candidate, value: rect) in places.entries) {
+      if (!isFree(candidate, rect)) continue;
+      place = candidate;
+      label.paint(canvas, rect.topLeft);
+      break;
+    }
+    _lastName = (planet, place);
+  }
+
+  static bool _touches(Rect rect, SceneBody body, {double margin = 0}) {
+    final center = body.center;
+    final nearest = Offset(center.dx.clamp(rect.left, rect.right), center.dy.clamp(rect.top, rect.bottom));
+    return (nearest - center).distance < body.radius + margin;
   }
 
   /// A soft glow and a thin line around the selected planet.
