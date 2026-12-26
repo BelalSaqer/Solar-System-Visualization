@@ -2,7 +2,7 @@ import { reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import worker from "../src/index";
-import { VISITOR_LIMIT } from "../src/rate_limiter";
+import { DAILY_NEURONS, VISITOR_DAILY_NEURONS, VISITOR_LIMIT } from "../src/rate_limiter";
 
 const SITE = "https://solar-system-3d-viz.web.app";
 
@@ -246,12 +246,57 @@ describe("limits and failures", () => {
   });
 
   it("refuses a visitor over the hourly limit without calling the model", async () => {
-    for (let i = 0; i < VISITOR_LIMIT; i++) await send({ message: "hi" });
-    const response = await send({ message: "hi" });
+    const ask = () => send({ message: "hi" }, {}, { CHAT_MODEL: env.CHAT_MODEL });
+    for (let i = 0; i < VISITOR_LIMIT; i++) await ask();
+    const response = await ask();
 
     expect(response.status).toBe(429);
     expect(await errorOf(response)).toContain("this hour");
     expect(run).toHaveBeenCalledTimes(VISITOR_LIMIT);
+  });
+
+  it("doesn't let the longest messages of many visitors use more than the day has", async () => {
+    // The dearest text there is: three bytes in every character, with a full history.
+    const longest = "අ".repeat(500);
+    const history = Array.from({ length: 10 }, () => ({ role: "user", content: longest }));
+    const codes = new Set<string>();
+    let asked = 0;
+    for (let visitor = 0; visitor < 6; visitor++) {
+      for (let i = 0; i < 9; i++) {
+        const address = { "CF-Connecting-IP": `203.0.113.${visitor}` };
+        const response = await send({ message: longest, history }, address, { CHAT_MODEL: env.CHAT_MODEL });
+        if (response.status === 200) asked++;
+        else codes.add(await codeOf(response));
+      }
+    }
+    // What it costs if every byte is a token and every answer is as long as allowed.
+    const cost = run.mock.calls.reduce((sum, [, { messages, max_tokens }]) => {
+      const text = messages.map((message: { content: string }) => message.content).join("");
+      return sum + (new TextEncoder().encode(text).length * 9091 + max_tokens * 27_273) / 1_000_000;
+    }, 0);
+    expect(run).toHaveBeenCalledTimes(asked);
+    expect(cost).toBeLessThanOrEqual(DAILY_NEURONS);
+    expect(asked).toBeGreaterThan(25);
+    expect(codes).toEqual(new Set(["visitor_daily_limit", "daily_limit"]));
+  });
+
+  it("books the fallback too, and doesn't ask it when too little is left", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const limiter = env.RATE_LIMITER.getByName("global");
+    // Enough for the first model, not for both.
+    await limiter.spend("203.0.113.9", VISITOR_DAILY_NEURONS - 40);
+    run.mockRejectedValue(new Error("5028: was deprecated"));
+    const response = await send({ message: "hi" }, {}, { CHAT_MODEL: env.CHAT_MODEL });
+    expect(await codeOf(response)).toBe("visitor_daily_limit");
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("refuses when the Neurons can't be booked", async () => {
+    const broken = {
+      getByName: () => ({ consume: async () => "allowed", spend: () => Promise.reject(new Error("storage down")) }),
+    } as unknown as Env["RATE_LIMITER"];
+    expect((await send({ message: "hi" }, {}, { RATE_LIMITER: broken })).status).toBe(502);
+    expect(run).not.toHaveBeenCalled();
   });
 
   it("refuses when the limiter itself fails", async () => {

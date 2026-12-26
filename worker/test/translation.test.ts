@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { cleanExplanation } from "../src/apod";
 import worker from "../src/index";
-import { TRANSLATION_ATTEMPTS, TRANSLATION_CLAIM_MS, TRANSLATION_LIMIT, VISITOR_LIMIT } from "../src/rate_limiter";
+import { TRANSLATION_ATTEMPTS, TRANSLATION_CLAIM_MS, TRANSLATION_LIMIT, VISITOR_DAILY_NEURONS, VISITOR_LIMIT } from "../src/rate_limiter";
 
 const NEWEST = [
   {
@@ -33,7 +33,7 @@ const send = (path: string, body: unknown, headers: Record<string, string> = {})
       headers: { "CF-Connecting-IP": "203.0.113.9", Origin: "https://solar-system-3d-viz.web.app", ...headers },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
-    { ...env, AI: { run } as unknown as Ai, CHAT_MODEL: "@cf/test/model" } as unknown as Env,
+    { ...env, AI: { run } as unknown as Ai },
   );
 const translate = (date: unknown = "2026-12-19", ip = "203.0.113.9") =>
   send("/translate", { date }, { "CF-Connecting-IP": ip });
@@ -57,7 +57,7 @@ describe("a translation", () => {
     expect(await response.json()).toEqual(TRANSLATED);
 
     const [model, inputs] = run.mock.calls[0]!;
-    expect(model).toBe("@cf/test/model");
+    expect(model).toBe(env.CHAT_MODEL);
     expect(inputs.messages[0].content).toContain("Modern Standard Arabic");
     expect(inputs.messages[1].content).toBe(
       "Pinhole Panorama Solargraph\n\nThe Sun’s arc over 354 days,\nfrom February 2, 2025.",
@@ -168,6 +168,23 @@ describe("when something fails", () => {
     run.mockRejectedValue(new Error("3040: Capacity temporarily exceeded"));
     for (let i = 0; i < TRANSLATION_ATTEMPTS + 2; i++) expect((await translate()).status).toBe(502);
     expect(run).toHaveBeenCalledTimes(TRANSLATION_ATTEMPTS);
+  });
+
+  it("asks no model when the translations have used up their share of the day", async () => {
+    await env.RATE_LIMITER.getByName("global").spend("translations", VISITOR_DAILY_NEURONS);
+    expect(await codeOf(await translate())).toBe("unavailable");
+    expect(run).not.toHaveBeenCalled();
+    // The chat goes on.
+    run.mockResolvedValue({ response: "Rust." });
+    expect((await send("/", { message: "hi" })).status).toBe(200);
+  });
+
+  it("books the second try too", async () => {
+    // Enough for one try, not for two.
+    await env.RATE_LIMITER.getByName("global").spend("translations", VISITOR_DAILY_NEURONS - 100);
+    run.mockResolvedValue(answers(" "));
+    expect((await translate()).status).toBe(502);
+    expect(run).toHaveBeenCalledOnce();
   });
 
   it.each([

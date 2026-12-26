@@ -1,5 +1,6 @@
 import type { ApodTexts } from "./apod";
 import { ARABIC_NAMES, extractReply } from "./assistant";
+import type { ModelRunner } from "./cost";
 
 export interface Translation {
   title: string;
@@ -27,7 +28,7 @@ const SYSTEM_PROMPT =
  * a number, is asked for once more. Throws if the model fails or both answers
  * are unusable. There is no fallback model: the others write poorer Arabic.
  */
-export async function translateApod(ai: Ai, model: string, apod: ApodTexts): Promise<Translation> {
+export async function translateApod(ai: ModelRunner, model: string, apod: ApodTexts): Promise<Translation> {
   const first = await askForTranslation(ai, model, apod);
   if (first !== null && first.missing.length === 0) return first.translation;
 
@@ -49,7 +50,7 @@ interface Answer {
   missing: string[];
 }
 
-async function askForTranslation(ai: Ai, model: string, apod: ApodTexts): Promise<Answer | null> {
+async function askForTranslation(ai: ModelRunner, model: string, apod: ApodTexts): Promise<Answer | null> {
   const result: unknown = await ai.run(model, {
     messages: [
       { role: "system", content: SYSTEM_PROMPT },

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Worker's daily limits count what a message can cost, not messages: 5,500
+  of the free 10,000 Neurons for everyone, 1,500 for one visitor. A script with
+  very long messages can no longer use up the account's allowance.
+- The privacy table says that the daily counter keeps an address until
+  00:00 UTC.
 - Minor and patch updates of the Flutter packages, with `material_ui` 1.14.0,
   and Flutter 3.50.3 in CI.
 

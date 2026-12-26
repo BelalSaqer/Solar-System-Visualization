@@ -125,7 +125,8 @@ is the app's own, chosen by the code that the Worker sends.
 ## The chat Worker
 
 Described in [worker/README.md](../worker/README.md): request format, limits, models, deployment. In short: no API key, a
-Durable Object counts 20 messages an hour and 40 a day per visitor and 300 a day in total, and a fallback model answers if the main one is
+Durable Object allows 20 messages an hour per visitor, and 1,500 Neurons a day per visitor and 5,500 in total: what each call of
+a model can cost at most is booked before it is made. A fallback model answers if the main one is
 retired or unavailable. Arabic questions have their own fallback. The app sends its language; every error has a `code`, so that
 the app can show it in its own words. Its second address, `/translate`, translates NASA's newest pictures of the day.
 
@@ -141,7 +142,8 @@ the app can show it in its own words. Its second address, `/translate`, translat
 | To | What | Kept |
 |---|---|---|
 | The chat Worker and Workers AI | Messages, up to 10 earlier turns, the selected planet's name, the app's language | Not stored by this project |
-| The chat Worker | IP address (IPv6: the first half), to count messages and translations | Deleted when its hour is over |
+| The chat Worker | IP address (IPv6: the first half), to count messages and translations for an hour | Deleted when its hour is over |
+| The chat Worker | IP address (IPv6: the first 48 bits), to count the Neurons of a day | Deleted at 00:00 UTC |
 | The chat Worker | The date of the picture, when someone asks for its translation | NASA's text and its translation, for 14 days or until the next one after that. Nothing about the person |
 | NASA | A normal web request when the tab is opened | Decided by NASA |
 | Google (Firebase Hosting, fonts, Flutter's engine) | Normal web requests | Decided by Google |
